@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+body {
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+@layer components {
+  .input {
+    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-slate-500;
+  }
+}
