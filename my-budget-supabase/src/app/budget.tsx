@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { supabase, type Transaction, type TxType } from "@/lib/supabase";
 import DailyExpenseChart from "./daily-chart";
 
@@ -17,6 +17,13 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// 오늘 날짜는 사용자 브라우저 시간대 기준이어야 해서 서버에서는 알 수 없다.
+// 서버에서 미리 그릴 때와 첫 hydration 때는 null(빈 칸)로 그리고, 브라우저에서 바로 오늘 날짜로 채운다.
+const noSubscribe = () => () => {};
+function useToday() {
+  return useSyncExternalStore(noSubscribe, today, () => null);
+}
+
 function monthRange(ym: string) {
   const [y, m] = ym.split("-").map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -24,11 +31,14 @@ function monthRange(ym: string) {
 }
 
 export default function Budget() {
-  const [month, setMonth] = useState(() => today().slice(0, 7));
+  const todayStr = useToday();
+  // 사용자가 고른 달. 고르기 전에는 이번 달.
+  const [pickedMonth, setMonth] = useState<string | null>(null);
+  const month = pickedMonth ?? todayStr?.slice(0, 7) ?? null;
   const [items, setItems] = useState<Transaction[]>([]);
   // 마지막으로 불러온 월. month와 다르면 아직 불러오는 중.
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null);
-  const loading = loadedMonth !== month;
+  const loading = month === null || loadedMonth !== month;
   // 추가 후 같은 달을 다시 불러오기 위한 카운터
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -37,10 +47,12 @@ export default function Budget() {
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState(CATEGORIES.expense[0]);
   const [memo, setMemo] = useState("");
-  const [date, setDate] = useState(today);
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const date = pickedDate ?? todayStr ?? "";
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!month) return;
     let cancelled = false;
     const { from, to } = monthRange(month);
     supabase
@@ -120,7 +132,7 @@ export default function Budget() {
     else setItems((prev) => prev.filter((x) => x.id !== t.id));
   }
 
-  const [y, m] = month.split("-");
+  const monthLabel = month ? `${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월` : "이번 달";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
@@ -135,7 +147,7 @@ export default function Budget() {
             id="month"
             name="month"
             type="month"
-            value={month}
+            value={month ?? ""}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5"
           />
@@ -157,7 +169,7 @@ export default function Budget() {
       <DailyExpenseChart items={loading ? [] : items} month={month} loading={loading} />
 
       {/* 입력 폼 */}
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
+      <section className="rounded-2xl bg-white/75 backdrop-blur-sm p-5 shadow-sm">
         <h2 className="mb-4 font-semibold">내역 추가</h2>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           <div className="flex gap-2 sm:col-span-2">
@@ -218,9 +230,9 @@ export default function Budget() {
 
       {/* 지출 분류는 항목 수에 따라 높이가 달라서, 입력 폼 아래에 둬 위쪽 화면을 밀지 않게 한다 */}
       {summary.categories.length > 0 && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
+        <section className="rounded-2xl bg-white/75 backdrop-blur-sm p-5 shadow-sm">
           <h2 className="mb-3 font-semibold">
-            {y}년 {Number(m)}월 지출 분류
+            {monthLabel} 지출 분류
           </h2>
           <ul className="space-y-2">
             {summary.categories.map(([name, sum]) => {
@@ -246,9 +258,9 @@ export default function Budget() {
       {error && <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       {/* 목록 */}
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
+      <section className="rounded-2xl bg-white/75 backdrop-blur-sm p-5 shadow-sm">
         <h2 className="mb-3 font-semibold">
-          {y}년 {Number(m)}월 내역 <span className="text-sm font-normal text-slate-400">{items.length}건</span>
+          {monthLabel} 내역 <span className="text-sm font-normal text-slate-400">{items.length}건</span>
         </h2>
         {loading ? (
           <p className="py-8 text-center text-slate-400">불러오는 중…</p>
@@ -297,7 +309,7 @@ export default function Budget() {
 function SummaryCard({ label, value, className }: { label: string; value: number; className: string }) {
   return (
     // 모바일: 한 줄에 이름 ↔ 금액, sm 이상: 세 칸 카드
-    <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm sm:block sm:p-4">
+    <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-2xl bg-white/75 backdrop-blur-sm px-4 py-3 shadow-sm sm:block sm:p-4">
       <p className="text-sm text-slate-500">{label}</p>
       <p className={`min-w-0 break-all text-lg font-bold tabular-nums sm:mt-1 sm:text-xl ${className}`}>
         {won.format(value)}

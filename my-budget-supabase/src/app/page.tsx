@@ -1,13 +1,7 @@
-"use client";
+import Budget from "./budget";
 
-import dynamic from "next/dynamic";
-
-// 오늘 날짜·이번 달을 사용자 브라우저 시간대 기준으로 정하기 위해 브라우저에서만 렌더링.
-const Budget = dynamic(() => import("./budget"), {
-  ssr: false,
-  loading: () => <p className="py-20 text-center text-green-100">불러오는 중…</p>,
-});
-
+// 첫 화면(제목·요약·그래프 틀·입력 폼)은 서버에서 미리 HTML로 그린다.
+// 오늘 날짜처럼 브라우저 시간대가 필요한 값만 budget.tsx에서 브라우저가 채운다.
 export default function Home() {
   return <Budget />;
 }
