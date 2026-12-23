@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>카드뉴스 · 코드 몰라도 만든 나의 작품들 | 홍길동 포트폴리오</title>
+  <link rel="stylesheet" href="../site.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 100px 0 32px;
+      line-height: 1.6; word-break: keep-all;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .head { text-align: center; padding: 0 20px; margin-bottom: 22px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: .78rem; font-weight: 600; letter-spacing: .14em; color: var(--c2);
+    }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--grad); border-radius: 2px; }
+    .head h1 { font-size: clamp(1.5rem, 4vw, 2.1rem); letter-spacing: -.03em; margin-top: 4px; }
+
+    /* ── 카드 넘기기 (휴대폰은 손가락으로 밀기) ── */
+    /* 화면 높이에 맞춰 카드 크기 조절 (넘기기 버튼까지 한 화면에) */
+    .viewer { position: relative; width: 100%; max-width: min(560px, max(320px, calc((100vh - 320px) * 0.8 + 40px))); }
+    .track {
+      position: relative;   /* 카드 위치(offsetLeft)를 이 상자 기준으로 계산 */
+      container-type: inline-size;  /* 카드 높이를 이 상자 폭에 맞추기 위해 */
+      display: flex; gap: 16px;
+      overflow-x: auto; scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 6px 20px 10px;
+      scrollbar-width: none;
+    }
+    .track::-webkit-scrollbar { display: none; }
+
+    .card {
+      flex: 0 0 100%;
+      scroll-snap-align: center;
+      min-height: 125cqw;   /* 기본은 4:5 세로 카드, 글이 많으면 아래로만 늘어남 */
+      position: relative; overflow: hidden;
+      border-radius: 28px;
+      background: linear-gradient(165deg, #161a26, #0c0e15);
+      border: 1px solid var(--line-strong);
+      padding: clamp(24px, 6vw, 40px);
+      display: flex; flex-direction: column;
+      box-shadow: 0 30px 80px -30px rgba(139, 92, 246, .45);
+    }
+    /* 카드마다 다른 빛 번짐 */
+    .card::before {
+      content: ""; position: absolute; inset: -30% -30% auto auto; width: 80%; height: 70%;
+      background: radial-gradient(closest-side, var(--tint, rgba(139,92,246,.35)), transparent);
+      pointer-events: none;
+    }
+    .card > * { position: relative; }
+    .page {
+      position: absolute; top: clamp(20px, 5vw, 30px); right: clamp(20px, 5vw, 30px);
+      font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .08em;
+    }
+    .tag {
+      align-self: flex-start;
+      font-size: .74rem; font-weight: 700; letter-spacing: .1em;
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.07); border: 1px solid var(--line-strong); color: #cfd3e2;
+    }
+    .card h2 {
+      font-size: clamp(1.6rem, 6.2vw, 2.3rem); line-height: 1.22; letter-spacing: -.04em;
+      margin-top: 18px;
+    }
+    .card .lead { color: var(--muted); margin-top: 12px; font-size: clamp(.92rem, 3.4vw, 1.02rem); }
+    .art { flex: 1; display: grid; place-items: center; margin: 14px 0; }
+    .points { list-style: none; display: grid; gap: 8px; }
+    .points li {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: clamp(.86rem, 3.3vw, .96rem); color: #d4d8e6;
+    }
+    .points li::before {
+      content: ""; flex: 0 0 7px; height: 7px; margin-top: .55em; border-radius: 50%;
+      background: var(--grad);
+    }
+
+    /* 표지 */
+    .cover { --tint: rgba(34, 211, 238, .35); justify-content: center; }
+    .cover h2 { font-size: clamp(2.1rem, 9vw, 3.2rem); }
+    .cover .big-emoji { font-size: clamp(3rem, 14vw, 4.5rem); margin-bottom: 10px; }
+    .swipe-hint { margin-top: 28px; color: var(--dim); font-size: .85rem; }
+
+    /* 미니 그림들 */
+    .mini-site {
+      width: 78%; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--line-strong); background: #0c0e15;
+    }
+    .mini-site .bar { height: 18px; background: rgba(255,255,255,.06); display: flex; gap: 5px; align-items: center; padding: 0 8px; }
+    .mini-site .bar i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.25); }
+    .mini-site .body { padding: 12px; display: grid; gap: 8px; }
+    .mini-site .h { height: 12px; width: 60%; border-radius: 6px; background: var(--grad); }
+    .mini-site .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mini-site .row div { height: 46px; border-radius: 8px; background: rgba(255,255,255,.07); border: 1px solid var(--line); }
+    .mini-site .gb { height: 26px; border-radius: 8px; border: 1px dashed var(--line-strong); }
+
+    .mini-brick { width: 78%; aspect-ratio: 4 / 3; border-radius: 14px; position: relative;
+      background: radial-gradient(circle at 50% 120%, #2a1f4d, #0f1020 70%); border: 1px solid var(--line-strong); }
+    .mini-brick .rows { position: absolute; top: 14%; left: 8%; right: 8%; display: grid; gap: 5px; }
+    .mini-brick .rows div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .mini-brick .rows i { height: 10px; border-radius: 5px; }
+    .mini-brick .ball { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff; }
+    .mini-brick .paddle { position: absolute; bottom: 12%; left: 36%; width: 28%; height: 7px; border-radius: 4px; background: var(--grad); }
+    .mini-brick .touch { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+    .mini-brick .touch span {
+      width: 44px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: .8rem;
+      background: #1c2030; border: 1px solid var(--line-strong);
+    }
+
+    .steps { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .steps div {
+      border-radius: 14px; padding: 12px 6px; text-align: center;
+      border: 1px solid var(--line); background: rgba(255,255,255,.04);
+      font-size: clamp(.68rem, 2.6vw, .8rem); color: #cfd3e2;
+    }
+    .steps b { display: block; font-size: clamp(1.4rem, 6vw, 1.9rem); margin-bottom: 4px; }
+    .steps div:last-child { border-color: rgba(34,211,238,.5); background: rgba(34,211,238,.08); }
+
+    .tribe { display: flex; align-items: flex-end; gap: clamp(10px, 4vw, 22px); }
+    .tribe .p { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: .72rem; color: var(--muted); }
+    .tribe .fig {
+      width: 26px; border-radius: 13px 13px 8px 8px;
+      background: linear-gradient(#5a9be8, #2c5fae);
+      box-shadow: 0 0 18px var(--g), inset 0 0 0 2px color-mix(in srgb, var(--g) 70%, transparent);
+      position: relative;
+    }
+    .tribe .fig::before {
+      content: ""; position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
+      width: 22px; height: 24px; border-radius: 50%; background: #4a8ad8; box-shadow: 0 0 12px var(--g);
+    }
+
+    .night {
+      width: 88%; aspect-ratio: 16 / 10; border-radius: 16px; position: relative; overflow: hidden;
+      background: linear-gradient(#040b12, #0b2230 70%, #0f3a34);
+      border: 1px solid var(--line-strong);
+    }
+    .night .fall {
+      position: absolute; left: 58%; top: 8%; width: 13%; height: 66%;
+      background: repeating-linear-gradient(90deg, rgba(160,240,255,.9) 0 3px, rgba(90,200,255,.45) 3px 6px);
+      box-shadow: 0 0 24px rgba(90,216,255,.8); border-radius: 4px;
+      animation: flow 1.2s linear infinite;
+    }
+    @keyframes flow { from { filter: brightness(1); } 50% { filter: brightness(1.35); } to { filter: brightness(1); } }
+    .night .pond {
+      position: absolute; left: 42%; bottom: 8%; width: 46%; height: 18%; border-radius: 50%;
+      background: radial-gradient(#20d8ff, #0c5a6a 70%); box-shadow: 0 0 22px rgba(32,216,255,.6);
+    }
+    .night .dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; }
+    .night .vine { position: absolute; top: 0; width: 2px; background: #2affc8; box-shadow: 0 0 8px #2affc8; }
+    .night .moon { position: absolute; right: 8%; top: 10%; width: 22px; height: 22px; border-radius: 50%; background: #dfeaff; box-shadow: 0 0 18px #9cc2ff; }
+
+    .lessons { list-style: none; display: grid; gap: 12px; width: 100%; counter-reset: n; }
+    .lessons li {
+      counter-increment: n;
+      display: flex; gap: 14px; align-items: center;
+      padding: 14px 16px; border-radius: 16px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--line);
+      font-size: clamp(.86rem, 3.3vw, .96rem);
+    }
+    .lessons li::before {
+      content: counter(n);
+      flex: 0 0 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+      font-weight: 800; color: #fff; background: var(--grad);
+    }
+    .lessons b { color: var(--text); }
+    .lessons span { color: var(--muted); display: block; font-size: .88em; }
+
+    .end { --tint: rgba(244, 114, 182, .3); justify-content: center; text-align: center; }
+    .end h2 { margin-top: 0; }
+    .end .btns { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-width: 220px; padding: 13px 24px; border-radius: 999px; font-weight: 700; font-size: .95rem;
+      transition: transform .2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary { background: var(--grad); color: #fff; box-shadow: 0 10px 30px -8px rgba(139,92,246,.7); }
+    .btn-ghost { border: 1px solid var(--line-strong); }
+
+    /* ── 넘기기 버튼 · 점 ── */
+    .controls { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 14px; }
+    .nav-btn {
+      width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+      background: rgba(255,255,255,.06); border: 1px solid var(--line-strong);
+      color: var(--text); font-size: 1.1rem;
+      transition: background .2s, opacity .2s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.14); }
+    .nav-btn:disabled { opacity: .3; cursor: default; }
+    .dots { display: flex; gap: 7px; }
+    .dots button {
+      width: 8px; height: 8px; border-radius: 999px; border: 0; cursor: pointer;
+      background: rgba(255,255,255,.22); transition: width .25s, background .25s;
+    }
+    .dots button.on { width: 24px; background: var(--grad); }
+    .help { margin-top: 10px; color: var(--dim); font-size: .8rem; text-align: center; }
+
+    @media (max-width: 560px) {
+      body { padding-top: 88px; }
+    }
+  </style>
+</head>
+<body class="site-bg">
+  <nav class="site-nav">
+    <a class="logo" href="../index.html#about"><span class="logo-mark">홍</span><span class="logo-text">홍길동</span></a>
+    <ul>
+      <li><a href="../index.html#about">소개</a></li>
+      <li><a href="../index.html#works">작품</a></li>
+      <li><a href="../index.html#guestbook">방명록</a></li>
+      <li><a class="active" href="카드뉴스.html">카드뉴스</a></li>
+    </ul>
+  </nav>
+
+  <header class="head">
+    <div class="eyebrow">CARD NEWS</div>
+    <h1>코드 몰라도 만든 <span class="grad-text">나의 작품들</span></h1>
+  </header>
+
+  <div class="viewer">
+    <div class="track" id="track">
+
+      <!-- 1. 표지 -->
+      <section class="card cover">
+        <span class="page">01 / 08</span>
+        <div class="big-emoji">☕</div>
+        <h2>코드는 몰라도,<br><span class="grad-text">만들 수 있어요.</span></h2>
+        <p class="lead">AI 코딩 도구 클로드 코드와 함께<br>하루 동안 만든 웹사이트와 게임 이야기</p>
+        <p class="swipe-hint">옆으로 넘겨 보세요 →</p>
+      </section>
+
+      <!-- 2. 포트폴리오 -->
+      <section class="card" style="--tint: rgba(139,92,246,.4)">
+        <span class="page">02 / 08</span>
+        <span class="tag">WEBSITE</span>
+        <h2>작품을 한눈에,<br>포트폴리오 사이트</h2>
+        <div class="art">
+          <div class="mini-site">
+            <div class="bar"><i></i><i></i><i></i></div>
+            <div class="body">
+              <div class="h"></div>
+              <div class="row"><div></div><div></div><div></div></div>
+              <div class="gb"></div>
+            </div>
+          </div>
+        </div>
+        <ul class="points">
+          <li>위에는 내 소개, 가운데는 작품 카드 3개, 아래에는 방명록</li>
+          <li>어두운 배경 + 보라·청록 그라디언트의 현대식 스타일</li>
+          <li>모든 페이지가 같은 상단 메뉴로 연결</li>
+        </ul>
+      </section>
+
+      <!-- 3. 벽돌깨기 -->
+      <section class="card" style="--tint: rgba(239,71,111,.35)">
+        <span class="page">03 / 08</span>
+        <span class="tag">2D GAME</span>
+        <h2>사탕 벽돌깨기,<br>휴대폰에서도 OK</h2>
+        <div class="art">
+          <div class="mini-brick">
+            <div class="rows">
+              <div><i style="background:#ef476f"></i><i style="background:#ef476f"></i><i style="background:#ef476f"></i><i style="background:#ef476f"></i><i style="background:#ef476f"></i><i style="background:#ef476f"></i></div>
+              <div><i style="background:#ffc23d"></i><i style="background:#ffc23d"></i><i style="background:#ffc23d"></i><i style="background:#ffc23d"></i><i style="background:#ffc23d"></i><i style="background:#ffc23d"></i></div>
+              <div><i style="background:#06d6a0"></i><i style="background:#06d6a0"></i><i style="background:#06d6a0"></i><i style="background:#06d6a0"></i><i style="background:#06d6a0"></i><i style="background:#06d6a0"></i></div>
+            </div>
+            <div class="ball" style="left:44%; top:56%"></div>
+            <div class="ball" style="left:60%; top:48%"></div>
+            <div class="paddle"></div>
+            <div class="touch"><span>◀</span><span>▶</span></div>
+          </div>
+        </div>
+        <ul class="points">
+          <li>벽돌 대신 사탕을 깨고, 공 두 개로 플레이</li>
+          <li>레벨이 오를수록 빨라지는 공, 5레벨이면 클리어</li>
+          <li>화면 아래 ◀ ▶ 터치 버튼으로 휴대폰에서도 플레이</li>
+        </ul>
+      </section>
+
+      <!-- 4. 3D 게임 변화 과정 -->
+      <section class="card" style="--tint: rgba(34,211,238,.35)">
+        <span class="page">04 / 08</span>
+        <span class="tag">3D GAME</span>
+        <h2>말로 설명하면<br>세상이 바뀌어요</h2>
+        <p class="lead">"숲속 마을" 3D 게임은 요청할 때마다 이렇게 달라졌어요.</p>
+        <div class="art">
+          <div class="steps">
+            <div><b>🏡</b>동글동글<br>만화풍 마을</div>
+            <div><b>🧍</b>실사풍<br>사람 모델</div>
+            <div><b>🌴</b>아마존<br>밀림</div>
+            <div><b>✨</b>빛나는<br>밤 숲</div>
+          </div>
+        </div>
+        <ul class="points">
+          <li>보석 8개를 모으고, 길 위의 똥은 점프로 피하기</li>
+          <li>주민에게 말을 걸면 보석 위치를 빛기둥으로 알려 줘요</li>
+        </ul>
+      </section>
+
+      <!-- 5. 숲의 종족 -->
+      <section class="card" style="--tint: rgba(90,155,232,.4)">
+        <span class="page">05 / 08</span>
+        <span class="tag">CHARACTERS</span>
+        <h2>푸른 피부에<br>빛나는 무늬, 숲의 종족</h2>
+        <div class="art">
+          <div class="tribe">
+            <div class="p"><div class="fig" style="height:96px; --g:#7dffb0"></div>경비대장<br>강도윤</div>
+            <div class="p"><div class="fig" style="height:90px; --g:#35e0ff"></div>나<br>(플레이어)</div>
+            <div class="p"><div class="fig" style="height:84px; width:22px; --g:#d36bff"></div>작곡가<br>한서아</div>
+            <div class="p"><div class="fig" style="height:82px; width:22px; --g:#ffb347"></div>카페 사장<br>윤하린</div>
+          </div>
+        </div>
+        <ul class="points">
+          <li>무료 공개 3D 모델에 색과 빛을 입혀 새로 디자인</li>
+          <li>사람마다 다른 무늬 색, 서 있기·걷기·달리기 동작</li>
+        </ul>
+      </section>
+
+      <!-- 6. 밤 숲 & 폭포 -->
+      <section class="card" style="--tint: rgba(42,255,200,.3)">
+        <span class="page">06 / 08</span>
+        <span class="tag">NIGHT FOREST</span>
+        <h2>숲 전체가 빛나는 밤,<br>그리고 폭포 연못</h2>
+        <div class="art">
+          <div class="night">
+            <div class="moon"></div>
+            <div class="vine" style="left:12%; height:46%"></div>
+            <div class="vine" style="left:22%; height:30%"></div>
+            <div class="vine" style="left:86%; height:38%"></div>
+            <div class="fall"></div>
+            <div class="pond"></div>
+            <div class="dot" style="left:18%; bottom:18%; background:#ff6bd6; box-shadow:0 0 10px #ff6bd6"></div>
+            <div class="dot" style="left:30%; bottom:26%; background:#46e6ff; box-shadow:0 0 10px #46e6ff"></div>
+            <div class="dot" style="left:8%; bottom:10%; background:#9dff6b; box-shadow:0 0 10px #9dff6b"></div>
+            <div class="dot" style="left:40%; top:30%; background:#c8ff6a; box-shadow:0 0 10px #c8ff6a"></div>
+            <div class="dot" style="left:78%; top:44%; background:#c8ff6a; box-shadow:0 0 10px #c8ff6a"></div>
+          </div>
+        </div>
+        <ul class="points">
+          <li>빛나는 덩굴·고사리·버섯, 반딧불 420개</li>
+          <li>절벽에서 쏟아지는 폭포, 연꽃이 빛나는 연못</li>
+        </ul>
+      </section>
+
+      <!-- 7. 배운 점 -->
+      <section class="card" style="--tint: rgba(251,191,36,.25)">
+        <span class="page">07 / 08</span>
+        <span class="tag">LESSONS</span>
+        <h2>만들면서<br>배운 것들</h2>
+        <div class="art">
+          <ol class="lessons">
+            <li><div><b>원하는 걸 구체적으로 말하기</b><span>"밤이라 숲 전체가 빛나게"처럼 장면을 그려 주면 결과가 좋아요</span></div></li>
+            <li><div><b>한 번에 하나씩 고치기</b><span>조금씩 바꾸고 확인하면 실패해도 되돌리기 쉬워요</span></div></li>
+            <li><div><b>남의 작품은 베끼지 않기</b><span>영화 장면은 그대로 쓰지 않고, 분위기만 참고해 새로 만들어요</span></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 8. 마무리 -->
+      <section class="card end">
+        <span class="page">08 / 08</span>
+        <div class="big-emoji" style="font-size:3.4rem">🎮</div>
+        <h2>직접 해 보고,<br><span class="grad-text">한마디 남겨 주세요!</span></h2>
+        <p class="lead">작품은 포트폴리오에서 바로 실행할 수 있어요.</p>
+        <div class="btns">
+          <a class="btn btn-primary" href="../index.html#works">작품 보러 가기 →</a>
+          <a class="btn btn-ghost" href="../index.html#guestbook">방명록 남기기</a>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="nav-btn" id="prev" aria-label="이전 카드">←</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav-btn" id="next" aria-label="다음 카드">→</button>
+  </div>
+  <p class="help">손가락으로 밀거나 ← → 키로 넘겨요</p>
+
+  <script>
+    const track = document.getElementById("track");
+    const cards = [...track.querySelectorAll(".card")];
+    const dotsBox = document.getElementById("dots");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    let current = 0;
+
+    // 점(페이지 표시) 만들기
+    const dots = cards.map((_, i) => {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", `${i + 1}번째 카드`);
+      b.addEventListener("click", () => go(i));
+      dotsBox.append(b);
+      return b;
+    });
+
+    function go(i) {
+      i = Math.max(0, Math.min(cards.length - 1, i));
+      track.scrollTo({ left: targetLeft(i), behavior: "smooth" });
+    }
+    // i번째 카드가 가운데 오도록 하는 가로 스크롤 위치
+    function targetLeft(i) {
+      const c = cards[i];
+      return c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+    }
+    function mark(i) {
+      current = i;
+      dots.forEach((d, k) => d.classList.toggle("on", k === i));
+      prev.disabled = i === 0;
+      next.disabled = i === cards.length - 1;
+    }
+
+    // 지금 보이는 카드 알아내기
+    const io = new IntersectionObserver((items) => {
+      items.forEach((it) => { if (it.isIntersecting) mark(cards.indexOf(it.target)); });
+    }, { root: track, threshold: 0.6 });
+    cards.forEach((c) => io.observe(c));
+
+    prev.addEventListener("click", () => go(current - 1));
+    next.addEventListener("click", () => go(current + 1));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") go(current - 1);
+      if (e.key === "ArrowRight") go(current + 1);
+    });
+    mark(0);
+  </script>
+</body>
+</html>

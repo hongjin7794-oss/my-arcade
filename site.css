@@ -1,0 +1,93 @@
+/* ───────────────────────────────────────────
+   공통 스타일: 모든 페이지가 함께 쓰는 색상 · 배경 · 상단 메뉴 · 푸터
+   (index.html, 게임1/game.html, 게임2_3D/index.html, first-test/intro.html)
+   ─────────────────────────────────────────── */
+:root {
+  --bg: #0a0b10;
+  --bg-2: #11131b;
+  --glass: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #eef0f6;
+  --muted: #8b90a3;
+  --dim: #5d6275;
+  --c1: #8b5cf6;
+  --c2: #22d3ee;
+  --c3: #f472b6;
+  --grad: linear-gradient(120deg, var(--c1), var(--c2));
+  --font-ui: "Pretendard", "Inter", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+/* 어두운 배경 + 은은한 빛 번짐 + 격자 */
+body.site-bg {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+body.site-bg::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(600px 400px at 15% 10%, rgba(139, 92, 246, .22), transparent 70%),
+    radial-gradient(500px 400px at 90% 30%, rgba(34, 211, 238, .14), transparent 70%),
+    radial-gradient(500px 400px at 50% 100%, rgba(244, 114, 182, .10), transparent 70%);
+}
+body.site-bg::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 70%);
+  opacity: .5;
+}
+
+.grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* ── 상단 메뉴 (떠 있는 유리 막대) ── */
+.site-nav {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  width: min(1072px, calc(100% - 32px));
+  box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 10px 10px 20px;
+  background: rgba(17, 19, 27, .65);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  line-height: 1.4;
+}
+.site-nav a { color: var(--text); text-decoration: none; }
+.site-nav .logo { font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.site-nav .logo-mark {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--grad);
+  display: grid; place-items: center; font-size: .85rem; color: #fff;
+}
+.site-nav ul { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
+.site-nav ul a {
+  display: block; padding: 8px 16px; border-radius: 999px;
+  color: var(--muted); font-size: .92rem; font-weight: 500;
+  transition: color .2s, background .2s;
+}
+.site-nav ul a:hover { color: var(--text); }
+.site-nav ul a.active { color: var(--text); background: rgba(255, 255, 255, .08); }
+
+/* ── 푸터 ── */
+.site-footer { border-top: 1px solid var(--line); padding: 36px 24px 48px; font-family: var(--font-ui); }
+.site-footer > div {
+  max-width: 1072px; margin: 0 auto;
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  color: var(--dim); font-size: .85rem;
+}
+
+@media (max-width: 560px) {
+  .site-nav { padding-left: 14px; }
+  .site-nav .logo-text { display: none; }
+  .site-nav ul a { padding: 8px 12px; font-size: .86rem; }
+}

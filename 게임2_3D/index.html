@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>숲속 마을 - 보석 모으기 | 홍길동 포트폴리오</title>
+  <link rel="stylesheet" href="../site.css" />
+  <style>
+    /* 포트폴리오 공통 분위기: 어두운 유리 패널 + 보라·청록 그라디언트 (3D 마을은 그대로) */
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #a8e0ff; }
+    .glass {
+      background: rgba(12, 13, 20, .62);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, .14);
+      color: var(--text);
+      font-family: var(--font-ui);
+      box-shadow: 0 20px 50px -20px rgba(10, 11, 16, .6);
+    }
+    #info, #hud { position: fixed; top: 88px; }
+    #info {
+      left: 16px; padding: 12px 18px; border-radius: 18px;
+      font-size: 12.5px; line-height: 1.75; color: #c9cddb;
+    }
+    #info b { color: var(--text); }
+    #hud {
+      right: 16px; padding: 10px 22px; border-radius: 20px;
+      font-size: 17px; font-weight: 700; line-height: 1.5; text-align: center;
+      transition: transform 0.15s;
+    }
+    #hud.pop { transform: scale(1.12); box-shadow: 0 0 0 2px var(--c2), 0 20px 50px -10px rgba(34, 211, 238, .6); }
+    #win {
+      position: fixed; inset: 0;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(10, 11, 16, .45);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+    #win.show { display: flex; }
+    #win .box {
+      padding: 34px 44px; border-radius: 28px; text-align: center;
+      font-size: 16px; line-height: 1.7; color: var(--muted);
+      animation: bounceIn 0.4s ease-out;
+    }
+    @keyframes bounceIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    #win h1 {
+      margin: 0 0 8px; font-size: 26px; letter-spacing: -.03em;
+      background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    #win.lose h1 { background: linear-gradient(120deg, #f472b6, #fbbf24); -webkit-background-clip: text; background-clip: text; }
+    #win button {
+      margin-top: 20px; padding: 12px 30px;
+      border: none; border-radius: 999px;
+      background: var(--grad); color: #fff;
+      box-shadow: 0 10px 30px -8px rgba(139, 92, 246, .7);
+      font: 700 16px var(--font-ui); cursor: pointer;
+      transition: transform .2s;
+    }
+    #win button:hover { transform: translateY(-2px); }
+    #toast {
+      position: fixed; top: 30%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      padding: 12px 26px; border-radius: 999px;
+      font-size: 22px; font-weight: 700;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.25s cubic-bezier(.3,1.6,.6,1);
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* 주민 머리 위 '말 걸기' 표시 */
+    #talk-hint {
+      position: fixed; left: 0; top: 0;
+      transform: translate(-50%, -100%);
+      padding: 5px 8px 5px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+      white-space: nowrap; pointer-events: none;
+      display: none;
+      animation: floaty 1s ease-in-out infinite alternate;
+    }
+    #talk-hint b {
+      display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px;
+      background: var(--grad); color: #fff;
+    }
+    @keyframes floaty { from { margin-top: 0; } to { margin-top: -5px; } }
+
+    /* 대화창 */
+    #dialog {
+      position: fixed; left: 50%; bottom: 28px;
+      transform: translateX(-50%);
+      width: min(680px, calc(100vw - 40px));
+      padding: 28px 30px 24px; border-radius: 24px;
+      font-size: 17px; line-height: 1.7;
+      box-sizing: border-box; cursor: pointer;
+      display: none;
+    }
+    #dialog.show { display: block; animation: dialogIn 0.3s ease-out; }
+    @keyframes dialogIn {  /* 가운데 정렬(translateX)을 유지한 채 튀어나오기 */
+      0% { transform: translateX(-50%) scale(0.85); opacity: 0; }
+      70% { transform: translateX(-50%) scale(1.03); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+    #dialog .name {
+      position: absolute; top: -16px; left: 24px;
+      padding: 4px 16px; border-radius: 999px;
+      color: #fff; font-weight: 700; font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, .3);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+    }
+    #dialog .text { min-height: 2.2em; white-space: pre-wrap; }
+    #dialog .next {
+      position: absolute; right: 22px; bottom: 10px;
+      font-size: 12px; color: var(--muted);
+      animation: floaty 0.6s ease-in-out infinite alternate;
+    }
+    @media (max-width: 560px) {
+      #info { display: none; }
+      #hud { top: 80px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="site-nav">
+    <a class="logo" href="../index.html#about"><span class="logo-mark">홍</span><span class="logo-text">홍길동</span></a>
+    <ul>
+      <li><a href="../index.html#about">소개</a></li>
+      <li><a class="active" href="../index.html#works">작품</a></li>
+      <li><a href="../index.html#guestbook">방명록</a></li>
+      <li><a href="카드뉴스.html">카드뉴스</a></li>
+    </ul>
+  </nav>
+  <div id="info" class="glass"><b>WASD/방향키</b> 이동 · <b>Shift</b> 달리기 · <b>Space</b> 점프<br><b>마우스 드래그 / Q·E</b> 카메라 회전 · <b>휠</b> 확대/축소<br>주민 가까이에서 <b>F</b> 말 걸기</div>
+  <div id="hud" class="glass">💎 모은 보석: 0 / 8</div>
+  <div id="toast" class="glass">💩 으악! 똥을 밟았다!</div>
+  <div id="talk-hint" class="glass"></div>
+  <div id="dialog" class="glass">
+    <div class="name"></div>
+    <div class="text"></div>
+    <div class="next">▼ F / 클릭</div>
+  </div>
+  <div id="win">
+    <div class="box glass">
+      <h1 id="win-title">마을의 보석을 모두 찾았다!</h1>
+      <div id="win-time"></div>
+      <button id="restart">다시 하기</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // 부드럽고 보송한 느낌의 재질 (반짝임 적게)
+    const soft = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
+
+    // ── 설정값 ─────────────────────────────
+    const WORLD_SIZE = 60;            // 바닥 한 변 길이
+    const BOUNDARY = WORLD_SIZE / 2 - 2; // 플레이어가 갈 수 있는 범위(±)
+
+    // ── 장면 · 렌더러 ──────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040b12);        // 깊은 밤하늘
+    scene.fog = new THREE.Fog(0x061420, 12, 58);          // 푸르스름한 밤안개: 멀수록 어둠에 묻힘
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;    // 부드러운 그림자
+    document.body.appendChild(renderer.domElement);
+
+    // ── 조명: 어두운 밤 + 푸른 달빛 (숲을 밝히는 건 스스로 빛나는 식물들) ──
+    const ambient = new THREE.HemisphereLight(0x4a6fae, 0x0a1a12, 0.85);
+    scene.add(ambient);
+
+    const sun = new THREE.DirectionalLight(0x9cc2ff, 0.55);  // 달빛
+    sun.position.set(18, 32, 8);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const s = WORLD_SIZE / 2 + 4;
+    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 110 });
+    scene.add(sun);
+
+    // ── 바닥: 이끼 낀 밀림 흙 (경계 밖까지 넓게 깔아 숲이 이어져 보이게) ──
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SIZE * 2.4, WORLD_SIZE * 2.4),
+      soft(0x16261a)
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // 이끼 · 낙엽 · 진흙 얼룩
+    {
+      const patchMats = [
+        soft(0x0f3a34, { emissive: 0x0fb7a0, emissiveIntensity: 0.14 }),  // 빛나는 청록 이끼
+        soft(0x1e3418),
+        soft(0x241c34, { emissive: 0x6a3fd0, emissiveIntensity: 0.1 }),  // 빛나는 보라 이끼
+      ];
+      for (let i = 0; i < 60; i++) {
+        const patch = new THREE.Mesh(new THREE.CircleGeometry(1 + Math.random() * 3, 18), patchMats[i % 3]);
+        patch.rotation.x = -Math.PI / 2;
+        patch.position.set((Math.random() - 0.5) * WORLD_SIZE * 1.4, 0.01 + (i % 3) * 0.002, (Math.random() - 0.5) * WORLD_SIZE * 1.4);
+        patch.receiveShadow = true;
+        scene.add(patch);
+      }
+    }
+
+    // ═════════════ 2단계: 소품 ═════════════
+    // 3단계에서 '부딪힘' 처리에 쓸 목록: { x, z, r } (원형 범위)
+    const obstacles = [];
+    // 4단계에서 주울 보석 목록
+    const gems = [];
+
+    // 그림자 설정을 한 번에 해 주는 도우미
+    function shadowAll(obj) {
+      obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      return obj;
+    }
+    const rand = (a, b) => a + Math.random() * (b - a);
+    // 나무 · 풀 같은 움직이지 않는 장식은 여기에 모았다가, 마지막에 재질별로 하나로 합침
+    // (조각 수천 개를 따로 그리면 느려서, 수십 개로 줄여 휴대폰에서도 부드럽게)
+    const decor = new THREE.Group();
+
+    // 폭포 연못 위치: 북서쪽. 마을 바깥쪽 절벽에서 폭포가 연못으로 떨어짐
+    const POND = { x: -16, z: -17, r: 5.2 };
+    const POND_DIR = new THREE.Vector2(POND.x, POND.z).normalize();          // 마을 중심 → 연못 (바깥쪽)
+    const CLIFF = { x: POND.x + POND_DIR.x * 7.4, z: POND.z + POND_DIR.y * 7.4 };
+    const nearWaterfall = (x, z) => Math.hypot(x - POND.x, z - POND.z) < POND.r + 3.3 || Math.hypot(x - CLIFF.x, z - CLIFF.z) < 8;
+
+    // ── 밀림 나무 재료 (여러 나무가 같이 씀) ──
+    const barkMat = soft(0x2b241c);
+    const barkMat2 = soft(0x342b20);
+    const canopyMats = [[0x12301c, 0x0a3a40], [0x173a20, 0x14304a], [0x0f2818, 0x0a2c30], [0x1a4024, 0x22205a]]
+      .map(([c, e]) => soft(c, { emissive: e, emissiveIntensity: 0.35 }));
+    const vineMat = soft(0x0b3a30, { emissive: 0x2affc8, emissiveIntensity: 1.1 });   // 빛나는 덩굴
+    const dotMats = [0x3ff0ff, 0xb46bff, 0x6bffb0].map(c => new THREE.MeshBasicMaterial({ color: c }));
+    const mushMats = [0x46e6ff, 0xff6bd6, 0x9dff6b].map(c => soft(c, { emissive: c, emissiveIntensity: 1.6 }));
+    const dotGeo = new THREE.SphereGeometry(0.06, 6, 5);
+    const mushCapGeo = new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const mushStemGeo = new THREE.CylinderGeometry(0.035, 0.05, 0.22, 6);
+    const mushStemMat = soft(0xcfd8c0);
+    const leafGeo = new THREE.SphereGeometry(1, 14, 10);       // 납작하게 눌러서 잎 뭉치로 사용
+    const vineGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 5);
+
+    // 큰 밀림 나무: 높은 줄기 + 판자 뿌리 + 층층이 넓은 잎 지붕 + 늘어진 덩굴
+    function makeJungleTree(x, z, scale = 1, block = true) {
+      const tree = new THREE.Group();
+      const h = rand(7, 11);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.6, h, 10), barkMat);
+      trunk.position.y = h / 2;
+      tree.add(trunk);
+      // 판자 모양 뿌리 (밀림 큰 나무의 특징)
+      for (let i = 0; i < 4; i++) {
+        const root = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 4), barkMat2);
+        const a = (i / 4) * Math.PI * 2 + rand(0, 0.6);
+        root.scale.set(0.18, 1, 1);
+        root.position.set(Math.cos(a) * 0.45, 0.8, Math.sin(a) * 0.45);
+        root.rotation.y = -a;
+        tree.add(root);
+      }
+      // 잎 지붕: 납작한 잎 뭉치를 위아래 두 층으로
+      const leafMat = canopyMats[Math.floor(Math.random() * canopyMats.length)];
+      const clumps = [[0, h + 0.6, 0, 3.0], [1.8, h - 0.3, 0.8, 2.0], [-1.7, h - 0.2, -0.6, 2.1], [0.4, h + 1.6, -0.9, 1.8], [-0.6, h - 0.8, 1.7, 1.7]];
+      clumps.forEach(([lx, ly, lz, r]) => {
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.scale.set(r, r * 0.42, r);
+        leaf.position.set(lx, ly, lz);
+        tree.add(leaf);
+      });
+      // 늘어진 덩굴
+      const vines = 3 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < vines; i++) {
+        const len = rand(2, h * 0.6);
+        const a = Math.random() * Math.PI * 2, d = rand(1, 2.4);
+        const vine = new THREE.Mesh(vineGeo, vineMat);
+        vine.scale.y = len;
+        vine.position.set(Math.cos(a) * d, h - 0.6 - len / 2, Math.sin(a) * d);
+        tree.add(vine);
+      }
+      // 줄기를 따라 나선형으로 올라가는 빛 점
+      const dotMat = dotMats[Math.floor(Math.random() * dotMats.length)];
+      for (let i = 0; i < 14; i++) {
+        const a = i * 0.9, y = 0.6 + i * (h * 0.5 / 14);
+        const r = 0.6 - (y / h) * 0.28 + 0.02;
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        tree.add(dot);
+      }
+      // 뿌리 옆 빛나는 버섯
+      const mushMat = mushMats[Math.floor(Math.random() * mushMats.length)];
+      for (let i = 0; i < 4; i++) {
+        const a = Math.random() * Math.PI * 2, d = rand(0.8, 1.3), sc = rand(0.7, 1.4);
+        const stem = new THREE.Mesh(mushStemGeo, mushStemMat);
+        stem.position.set(Math.cos(a) * d, 0.11 * sc, Math.sin(a) * d);
+        stem.scale.setScalar(sc);
+        const cap = new THREE.Mesh(mushCapGeo, mushMat);
+        cap.position.set(Math.cos(a) * d, 0.22 * sc, Math.sin(a) * d);
+        cap.scale.setScalar(sc);
+        tree.add(stem, cap);
+      }
+      tree.position.set(x, 0, z);
+      tree.rotation.y = Math.random() * Math.PI * 2;
+      tree.scale.setScalar(scale);
+      decor.add(shadowAll(tree));
+      if (block) obstacles.push({ x, z, r: 0.75 * scale });
+    }
+
+    // 야자수: 살짝 휜 줄기 + 아래로 늘어진 긴 잎 + 열매
+    const palmLeafMat = soft(0x163e22, { emissive: 0x0d5a4a, emissiveIntensity: 0.5 });
+    const coconutMat = soft(0x2a1c10, { emissive: 0xff9a3c, emissiveIntensity: 0.6 });  // 열매도 은은하게
+    function makePalm(x, z, scale = 1, block = true) {
+      const palm = new THREE.Group();
+      const segs = 7, segH = 0.9;
+      const lean = rand(0.04, 0.1), dir = Math.random() * Math.PI * 2;
+      let px = 0, pz = 0;
+      for (let i = 0; i < segs; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.2 - i * 0.012, 0.26 - i * 0.012, segH, 8), i % 2 ? barkMat : barkMat2);
+        px += Math.cos(dir) * lean * i * 0.5;
+        pz += Math.sin(dir) * lean * i * 0.5;
+        seg.position.set(px, segH / 2 + i * segH, pz);
+        palm.add(seg);
+      }
+      const top = new THREE.Vector3(px, segs * segH, pz);
+      for (let i = 0; i < 9; i++) {
+        const frondPivot = new THREE.Group();
+        frondPivot.position.copy(top);
+        frondPivot.rotation.y = (i / 9) * Math.PI * 2 + rand(0, 0.3);
+        const frond = new THREE.Mesh(leafGeo, palmLeafMat);
+        frond.scale.set(0.38, 0.05, 2.2);
+        frond.position.set(0, -0.35, 1.9);
+        frond.rotation.x = 0.45;           // 끝이 아래로 처지게
+        frondPivot.add(frond);
+        palm.add(frondPivot);
+      }
+      for (let i = 0; i < 3; i++) {
+        const nut = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), coconutMat);
+        const a = (i / 3) * Math.PI * 2;
+        nut.position.set(top.x + Math.cos(a) * 0.25, top.y - 0.25, top.z + Math.sin(a) * 0.25);
+        palm.add(nut);
+      }
+      palm.position.set(x, 0, z);
+      palm.scale.setScalar(scale);
+      decor.add(shadowAll(palm));
+      if (block) obstacles.push({ x, z, r: 0.45 * scale });
+    }
+
+    // 마을 둘레를 빽빽한 밀림으로 (경계 바로 안쪽: 부딪힘 있음)
+    for (let i = 0; i < 40; i++) {
+      const angle = (i / 40) * Math.PI * 2;
+      const radius = BOUNDARY - 1 + Math.random() * 1.5;
+      const x = THREE.MathUtils.clamp(Math.cos(angle) * radius, -BOUNDARY + 0.5, BOUNDARY - 0.5);
+      const z = THREE.MathUtils.clamp(Math.sin(angle) * radius, -BOUNDARY + 0.5, BOUNDARY - 0.5);
+      if (nearWaterfall(x, z)) continue;   // 폭포 연못 자리는 비움
+      if (i % 4 === 0) makePalm(x, z, rand(1, 1.3));
+      else makeJungleTree(x, z, rand(0.9, 1.3));
+    }
+    // 경계 밖: 끝없이 이어지는 숲 (보기용)
+    for (let i = 0; i < 46; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = rand(BOUNDARY + 3, BOUNDARY + 22);
+      if (Math.hypot(Math.cos(angle) * radius - CLIFF.x, Math.sin(angle) * radius - CLIFF.z) < 7) continue;  // 폭포 앞을 가리지 않게
+      makeJungleTree(Math.cos(angle) * radius, Math.sin(angle) * radius, rand(1.1, 1.6), false);
+    }
+    // 마을 안쪽에 드문드문
+    [[-18, -4], [16, 6], [-6, 18], [10, -18], [-20, 14], [20, -8]].forEach(([x, z], i) =>
+      i % 2 ? makePalm(x, z, 1.15) : makeJungleTree(x, z, 1.0));
+
+    // ── 오두막: 기둥 위 나무 바닥 + 둥근 나무벽 + 두 겹 초가지붕 + 색깔 깃발 ──
+    const hutWoodMat = soft(0x4a3826);
+    const hutPlankMat = soft(0x3a2c1c);
+    const thatchMat = soft(0x6e5a32);
+    const thatchMat2 = soft(0x5a4826);
+    const lanternMat = soft(0xffc070, { emissive: 0xff9a3c, emissiveIntensity: 2.2 });
+    function makeHouse(x, z, rotY, bannerColor) {
+      const house = new THREE.Group();
+      const floorY = 0.9;
+      // 기둥 (습한 땅에서 띄워 짓는 집)
+      [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, floorY, 8), hutPlankMat);
+        post.position.set(px, floorY / 2, pz);
+        house.add(post);
+      });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.25, 4.4), hutPlankMat);
+      floor.position.y = floorY;
+      house.add(floor);
+      const walls = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.95, 2.2, 12), hutWoodMat);
+      walls.position.y = floorY + 1.1;
+      house.add(walls);
+      // 초가지붕 두 겹
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.1, 2.4, 12), thatchMat);
+      roof.position.y = floorY + 2.2 + 1.0;
+      house.add(roof);
+      const roof2 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.6, 12), thatchMat2);
+      roof2.position.y = floorY + 2.2 + 1.9;
+      roof2.rotation.y = 0.26;
+      house.add(roof2);
+      // 문 (집의 +Z 쪽이 앞) + 계단
+      // 문틈으로 새어 나오는 불빛 + 문 옆 등불
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.6), soft(0x3a1e08, { emissive: 0xff8a2a, emissiveIntensity: 0.6 }));
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), lanternMat);
+      lantern.position.set(0.85, floorY + 1.75, 2.15);
+      const lanternLight = new THREE.PointLight(0xffa44a, 3, 8, 1.6);
+      lanternLight.position.copy(lantern.position);
+      house.add(lantern, lanternLight);
+      door.position.set(0, floorY + 0.92, 1.96);
+      house.add(door);
+      for (let i = 0; i < 3; i++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 0.4), hutPlankMat);
+        step.position.set(0, 0.2 + i * 0.3, 2.9 - i * 0.35);
+        house.add(step);
+      }
+      // 색깔 깃발: 문 위에 걸린 천 + 지붕 꼭대기 장대
+      const bannerMat = soft(bannerColor, { side: THREE.DoubleSide, emissive: bannerColor, emissiveIntensity: 0.45 });
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.55), bannerMat);
+      banner.position.set(0, floorY + 2.0, 2.05);
+      house.add(banner);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), hutPlankMat);
+      pole.position.y = floorY + 2.2 + 2.9;
+      house.add(pole);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), bannerMat);
+      flag.position.set(0.47, floorY + 2.2 + 3.4, 0);
+      house.add(flag);
+
+      house.position.set(x, 0, z);
+      house.rotation.y = rotY;
+      scene.add(shadowAll(house));
+      obstacles.push({ x, z, r: 2.9 });
+    }
+
+    // 문이 우물(가운데)을 향하도록 회전
+    makeHouse(-10, -10, Math.PI / 4,  0xff7a66);   // 산호색 깃발
+    makeHouse( 11, -9, -Math.PI / 4, 0x5aa9ef);    // 하늘색 깃발
+    makeHouse(-11, 10, 3 * Math.PI / 4, 0xb48ae6); // 연보라 깃발
+
+    // ── 우물: 이끼 낀 돌 원통 + 물 + 나무 기둥 + 초가지붕 ──
+    {
+      const well = new THREE.Group();
+      const stoneMat = soft(0x3a4438);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 1, 16, 1, true), stoneMat);
+      ring.material.side = THREE.DoubleSide;
+      ring.position.y = 0.5;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.14, 8, 24), soft(0x1f5a3a, { emissive: 0x2affa0, emissiveIntensity: 0.5 }));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 1;
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(1.25, 24),
+        new THREE.MeshStandardMaterial({ color: 0x40f0ff, roughness: 0.1, emissive: 0x20d8ff, emissiveIntensity: 1.4 })
+      );
+      const wellLight = new THREE.PointLight(0x40e0ff, 3, 9, 1.6);
+      wellLight.position.y = 1.4;
+      well.add(wellLight);
+      water.rotation.x = -Math.PI / 2;
+      water.position.y = 0.6;
+      well.add(ring, rim, water);
+
+      [-1.2, 1.2].forEach(px => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 2.2, 8), hutPlankMat);
+        post.position.set(px, 1.6, 0);
+        well.add(post);
+      });
+      const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.2, 10), thatchMat);
+      wellRoof.position.y = 3.2;
+      well.add(wellRoof);
+
+      scene.add(shadowAll(well));
+      obstacles.push({ x: 0, z: 0, r: 1.6 });
+    }
+
+    // ── 길: 우물에서 각 오두막으로 이어지는 진흙길 ──
+    const pathMat = soft(0x4a3a28, { emissive: 0x1a120a, emissiveIntensity: 0.5 });
+    function makePath(x1, z1, x2, z2, width = 2) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const path = new THREE.Mesh(new THREE.PlaneGeometry(width, len), pathMat);
+      path.rotation.x = -Math.PI / 2;
+      path.rotation.z = Math.atan2(dx, dz); // 길 방향 맞추기
+      path.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
+      path.receiveShadow = true;
+      scene.add(path);
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(width / 2, 20), pathMat);
+      cap.rotation.x = -Math.PI / 2;
+      cap.position.set(x2, 0.02, z2);
+      cap.receiveShadow = true;
+      scene.add(cap);
+    }
+    makePath(0, 0, -10, -10);
+    makePath(0, 0, 11, -9);
+    makePath(0, 0, -11, 10);
+    makePath(0, 0, 0, 20);      // 플레이어 출발점 쪽 길
+    {
+      const plaza = new THREE.Mesh(new THREE.CircleGeometry(3.5, 32), pathMat);
+      plaza.rotation.x = -Math.PI / 2;
+      plaza.position.y = 0.03;
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+    }
+
+    // ═════════════ 폭포 연못 ═════════════
+    const waterfall = (() => {
+      const toPond = Math.atan2(POND.x - CLIFF.x, POND.z - CLIFF.z);  // 절벽 앞(+Z)이 연못을 보도록
+
+      // ── 연못 물: 어둡고 맑은 물 + 은은한 푸른 빛 ──
+      const water = new THREE.Mesh(
+        new THREE.CircleGeometry(POND.r + 0.3, 48),
+        new THREE.MeshStandardMaterial({
+          color: 0x06303e, emissive: 0x0c7a9a, emissiveIntensity: 0.55,
+          roughness: 0.05, metalness: 0.5, transparent: true, opacity: 0.93,
+        })
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(POND.x, 0.07, POND.z);
+      water.receiveShadow = true;
+      scene.add(water);
+      obstacles.push({ x: POND.x, z: POND.z, r: POND.r - 0.2 });
+
+      // 물가: 둥근 돌 + 빛나는 이끼 + 갈대 (장식 → 나중에 합쳐짐)
+      const shoreRock = soft(0x2a322c);
+      const reedMat = soft(0x1a3a24, { emissive: 0x0a3a20, emissiveIntensity: 0.4 });
+      const reedTipMat = soft(0x9dffe0, { emissive: 0x4affd0, emissiveIntensity: 1.8 });
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 + rand(-0.08, 0.08);
+        const r = POND.r + rand(0.2, 0.7);
+        const sz = rand(0.35, 0.75);
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(sz, 0), shoreRock);
+        rock.scale.set(1.3, 0.6, 1);
+        rock.position.set(POND.x + Math.cos(a) * r, sz * 0.25, POND.z + Math.sin(a) * r);
+        rock.rotation.y = Math.random() * Math.PI;
+        decor.add(shadowAll(rock));
+        if (i % 3 === 0) {  // 갈대 무리
+          for (let k = 0; k < 5; k++) {
+            const h = rand(0.8, 1.6);
+            const rx = POND.x + Math.cos(a + rand(-0.1, 0.1)) * (r + rand(0.3, 0.9));
+            const rz = POND.z + Math.sin(a + rand(-0.1, 0.1)) * (r + rand(0.3, 0.9));
+            const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 4), reedMat);
+            reed.position.set(rx, h / 2, rz);
+            reed.rotation.z = rand(-0.12, 0.12);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), reedTipMat);
+            tip.position.set(rx, h, rz);
+            decor.add(reed, tip);
+          }
+        }
+      }
+      // 연잎 + 빛나는 연꽃
+      const padMat = soft(0x123a20, { emissive: 0x0c4a2a, emissiveIntensity: 0.5 });
+      const lotusMat = soft(0xffb0e8, { emissive: 0xff5ad0, emissiveIntensity: 1.6 });
+      for (let i = 0; i < 11; i++) {
+        const a = Math.random() * Math.PI * 2, r = rand(1.2, POND.r - 0.6);
+        const x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r;
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(rand(0.35, 0.55), 0.4, 0.03, 14, 1, false, 0.3, Math.PI * 2 - 0.3), padMat);
+        pad.position.set(x, 0.1, z);
+        pad.rotation.y = Math.random() * Math.PI * 2;
+        decor.add(pad);
+        if (i % 2 === 0) {
+          for (let p = 0; p < 5; p++) {
+            const petal = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), lotusMat);
+            const pa = (p / 5) * Math.PI * 2;
+            petal.scale.set(0.6, 0.9, 1.4);
+            petal.position.set(x + Math.cos(pa) * 0.08, 0.2, z + Math.sin(pa) * 0.08);
+            petal.rotation.y = -pa;
+            decor.add(petal);
+          }
+        }
+      }
+
+      // ── 절벽: 이끼 낀 큰 바위를 쌓아 만든 벽 ──
+      const cliff = new THREE.Group();
+      cliff.position.set(CLIFF.x, 0, CLIFF.z);
+      cliff.rotation.y = toPond;
+      const cliffMat = soft(0x26302e, { emissive: 0x0c2a34, emissiveIntensity: 0.6 });
+      const cliffMoss = soft(0x0f4430, { emissive: 0x2affa0, emissiveIntensity: 0.55 });
+      const boulder = (x, y, z, sx, sy, sz, mat = cliffMat) => {
+        const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 1), mat);
+        b.scale.set(sx, sy, sz);
+        b.position.set(x, y, z);
+        b.rotation.set(rand(0, 1), rand(0, 3), rand(0, 1));
+        cliff.add(b);
+      };
+      // 폭포 양옆으로 층층이 쌓인 바위 (가운데 x=0 은 폭포 자리라 비움)
+      [-1, 1].forEach(side => {
+        for (let row = 0; row < 5; row++) {
+          const y = 0.8 + row * 1.9;
+          boulder(side * rand(2.4, 2.9), y, rand(-0.6, 0.2), rand(1.4, 1.9), rand(1.2, 1.5), rand(1.3, 1.7));
+          boulder(side * rand(4.4, 5.4), y - 0.4, rand(-1.2, -0.2), rand(1.6, 2.2), rand(1.3, 1.7), rand(1.4, 1.8));
+          if (row < 4) boulder(side * rand(6.6, 7.6), y - 0.6, rand(-1.8, -0.8), rand(1.6, 2.2), rand(1.3, 1.7), rand(1.4, 1.8));
+        }
+        // 바위 위 이끼 덩어리
+        for (let k = 0; k < 4; k++) {
+          const m = new THREE.Mesh(leafGeo, cliffMoss);
+          m.scale.set(rand(0.8, 1.4), 0.3, rand(0.6, 1.0));
+          m.position.set(side * rand(2.4, 6.5), rand(1.5, 9), rand(0.4, 1.0));
+          cliff.add(m);
+        }
+      });
+      // 폭포 뒤 벽 + 폭포 위 꼭대기 바위
+      boulder(0, 4.5, -1.6, 2.4, 5.2, 1.2);
+      boulder(0, 9.4, -0.4, 2.0, 0.6, 1.4, cliffMoss);
+      boulder(-1.8, 9.8, -0.6, 1.4, 1.0, 1.2);
+      boulder(1.8, 9.8, -0.6, 1.4, 1.0, 1.2);
+      cliff.updateMatrixWorld(true);
+      // 절벽 위 나무 몇 그루 (보기용)
+      [[-4.5, -2.5], [4.2, -2.8], [0.5, -4.5]].forEach(([lx, lz]) => {
+        const wp = new THREE.Vector3(lx, 0, lz).applyMatrix4(cliff.matrixWorld);
+        makeJungleTree(wp.x, wp.z, 1.2, false);
+      });
+      // 절벽에 부딪힘 범위 (가로로 늘어선 원들)
+      for (let lx = -7; lx <= 7; lx += 2) {
+        const wp = new THREE.Vector3(lx, 0, -0.4).applyMatrix4(cliff.matrixWorld);
+        obstacles.push({ x: wp.x, z: wp.z, r: 1.7 });
+      }
+      decor.add(shadowAll(cliff));
+
+      // ── 쏟아지는 물줄기: 세로 줄무늬 그림을 아래로 흘려 움직이게 ──
+      const streakTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 512;
+        const g = c.getContext('2d');
+        for (let i = 0; i < 140; i++) {
+          const x = Math.random() * 128, w = rand(1, 4), y = Math.random() * 512, h = rand(60, 260);
+          const grad = g.createLinearGradient(0, y, 0, y + h);
+          const a = rand(0.25, 0.9);
+          grad.addColorStop(0, 'rgba(255,255,255,0)');
+          grad.addColorStop(0.5, `rgba(220,250,255,${a})`);
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = grad;
+          g.fillRect(x, y, w, h);
+          g.fillRect(x, y - 512, w, h);   // 위아래가 자연스럽게 이어지도록
+        }
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      })();
+      const fallLayers = [];
+      // 뒤 물줄기는 불투명하게 바위를 가리고, 앞 물줄기는 빛나게 겹침
+      [[3.0, 1.2, 0x6fd4f5, 0.92, 1.0, THREE.NormalBlending], [2.4, 1.45, 0xd8fbff, 0.75, 1.6, THREE.AdditiveBlending]].forEach(([w, z, color, opacity, speed, blending]) => {
+        const tex = streakTex.clone();
+        tex.needsUpdate = true;
+        tex.repeat.set(1, 1.6);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex, color, transparent: true, opacity,
+          blending, depthWrite: false, side: THREE.DoubleSide,
+        });
+        // 살짝 휘어진 물줄기: 원기둥 일부를 잘라 사용
+        const geo = new THREE.CylinderGeometry(6, 6, 9.2, 24, 1, true, -w / 12, w / 6);
+        const sheet = new THREE.Mesh(geo, mat);
+        sheet.position.set(0, 4.85, z - 6);
+        cliff.add(sheet);
+        fallLayers.push({ tex, speed });
+      });
+      // 바위 묶음(decor)은 합쳐지므로, 물줄기는 따로 장면에 둠
+      const fallGroup = new THREE.Group();
+      fallGroup.position.copy(cliff.position);
+      fallGroup.rotation.copy(cliff.rotation);
+      cliff.children.filter(c => c.material && c.material.map).forEach(c => fallGroup.add(c));
+      scene.add(fallGroup);
+
+      // 폭포 아래 지점 (월드 좌표) + 푸른 빛
+      const base = new THREE.Vector3(0, 0.12, 1.6).applyMatrix4(cliff.matrixWorld);
+      const fallLight = new THREE.PointLight(0x5ad8ff, 8, 20, 1.3);
+      fallLight.position.set(base.x, 2.5, base.z);
+      scene.add(fallLight);
+
+      // 물보라 · 물안개: 아래에서 피어오르는 빛 알갱이
+      const MIST = 140;
+      const mistPos = new Float32Array(MIST * 3);
+      const mist = [];
+      const resetMist = (m) => {
+        m.x = base.x + rand(-1.3, 1.3); m.y = rand(0.1, 0.5); m.z = base.z + rand(-0.6, 0.9);
+        m.vx = rand(-0.6, 0.6); m.vy = rand(0.6, 1.8); m.vz = rand(-0.2, 0.9); m.life = rand(0.6, 1.8);
+      };
+      for (let i = 0; i < MIST; i++) { const m = {}; resetMist(m); m.life = rand(0, 1.8); mist.push(m); }
+      const mistGeo = new THREE.BufferGeometry();
+      mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+      const mistPts = new THREE.Points(mistGeo, new THREE.PointsMaterial({
+        color: 0xbff4ff, size: 0.45, map: glowDotTex(), transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      scene.add(mistPts);
+
+      // 물결: 폭포 아래에서 퍼져 나가는 고리
+      const rings = [];
+      for (let i = 0; i < 5; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1, 0.035, 6, 48),
+          new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.copy(base);
+        scene.add(ring);
+        rings.push({ mesh: ring, t: i / 5 });
+      }
+
+      return { water, fallLayers, mist, mistPos, mistPts, resetMist, rings };
+    })();
+
+    // 폭포 움직임: 물줄기 흐르기 · 물보라 · 물결 · 물빛 일렁임
+    function updateWater(time, dt) {
+      const w = waterfall;
+      for (const L of w.fallLayers) L.tex.offset.y += L.speed * dt;   // 아래로 흐르는 물줄기
+      for (let i = 0; i < w.mist.length; i++) {
+        const m = w.mist[i];
+        m.life -= dt;
+        if (m.life <= 0) w.resetMist(m);
+        m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+        m.vy -= 0.6 * dt;
+        w.mistPos[i * 3] = m.x; w.mistPos[i * 3 + 1] = m.y; w.mistPos[i * 3 + 2] = m.z;
+      }
+      w.mistPts.geometry.attributes.position.needsUpdate = true;
+      for (const r of w.rings) {
+        r.t = (r.t + dt * 0.35) % 1;
+        const sc = 0.6 + r.t * 3.8;
+        r.mesh.scale.set(sc, sc, 1);
+        r.mesh.material.opacity = (1 - r.t) * 0.6;
+      }
+      w.water.material.emissiveIntensity = 0.5 + Math.sin(time * 1.3) * 0.12;
+    }
+
+    // ── 수집 아이템: 보석 8개 ──
+    const gemColors = [0xff4d6d, 0x4dabf7, 0x69db7c, 0xffd43b, 0xda77f2, 0x3bc9db, 0xff922b, 0xf06595];
+    const gemSpots = [
+      [-17, -5],   // 나무 뒤
+      [-7, -13],   // 빨간 지붕 집 뒤
+      [14, -12],   // 파란 지붕 집 옆
+      [2.5, 2.5],  // 우물 근처
+      [-14, 13],   // 갈색 지붕 집 뒤
+      [17, 7],     // 나무 옆
+      [-5, 20],    // 숲 가장자리
+      [11, -20],   // 북쪽 숲 근처
+    ];
+    gemSpots.forEach(([x, z], i) => {
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.45),
+        new THREE.MeshStandardMaterial({
+          color: gemColors[i],
+          emissive: gemColors[i],
+          emissiveIntensity: 0.5,
+          metalness: 0.3,
+          roughness: 0.2,
+        })
+      );
+      gem.position.set(x, 1, z);
+      gem.castShadow = true;
+      // 보석마다 작은 빛을 달아 주변이 반짝이게
+      const glow = new THREE.PointLight(gemColors[i], 2, 4);
+      gem.add(glow);
+      scene.add(gem);
+      gems.push(gem);
+    });
+
+    // ── 장식: 이끼 바위 ──
+    const rockMat = soft(0x2e3630);
+    const mossMat = soft(0x0f4a32, { emissive: 0x2affa0, emissiveIntensity: 0.7 });
+    [[6, 8], [-4, -7], [8, 14], [-15, 0], [4, -15]].forEach(([x, z]) => {
+      const r = 0.5 + Math.random() * 0.5;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), rockMat);
+      rock.scale.set(1.2, 0.75, 1);
+      rock.position.set(x, r * 0.45, z);
+      rock.rotation.y = Math.random() * Math.PI;
+      const moss = new THREE.Mesh(leafGeo, mossMat);
+      moss.scale.set(r * 0.95, r * 0.25, r * 0.8);
+      moss.position.set(x, r * 0.8, z);
+      decor.add(shadowAll(rock), shadowAll(moss));
+      obstacles.push({ x, z, r: r + 0.2 });
+    });
+
+    // ── 덤불: 고사리 · 넓은 잎 식물 · 빛나는 식물 ──
+    const fernMats = [[0x0f3a24, 0x12a080, 0.45], [0x123a2a, 0x2ad0ff, 0.65], [0x143220, 0x0c6a40, 0.3]]
+      .map(([c, e, i]) => soft(c, { side: THREE.DoubleSide, emissive: e, emissiveIntensity: i }));
+    const bigLeafMat = soft(0x0e2a2e, { side: THREE.DoubleSide, emissive: 0x2a6cc8, emissiveIntensity: 0.22 });  // 푸르게 빛나는 넓은 잎
+    const stemMat = soft(0x1c3a22, { emissive: 0x0a4a30, emissiveIntensity: 0.4 });
+    const glowColors = [0x3ff0ff, 0xd56bff, 0x7dff9a, 0xff7ad9];
+    // 길 위(선분에서 1.8 이내)에는 풀을 심지 않음
+    const PATHS = [[0, 0, -10, -10], [0, 0, 11, -9], [0, 0, -11, 10], [0, 0, 0, 20]];
+    const nearPath = (x, z) => PATHS.some(([x1, z1, x2, z2]) => {
+      const dx = x2 - x1, dz = z2 - z1;
+      const t = THREE.MathUtils.clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz), 0, 1);
+      return Math.hypot(x - (x1 + dx * t), z - (z1 + dz * t)) < 1.8;
+    });
+    const freeSpot = (x, z) => Math.hypot(x, z) > 4.5 && !nearPath(x, z)
+      && !obstacles.some(o => Math.hypot(x - o.x, z - o.z) < o.r + 0.3);
+
+    function makeFern(x, z, sc) {
+      const fern = new THREE.Group();
+      const mat = fernMats[Math.floor(Math.random() * fernMats.length)];
+      const n = 7 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.y = (i / n) * Math.PI * 2 + rand(0, 0.4);
+        const frond = new THREE.Mesh(leafGeo, mat);
+        frond.scale.set(0.18, 0.03, 0.85);
+        frond.position.set(0, 0.35, 0.7);
+        frond.rotation.x = -rand(0.35, 0.7);   // 위로 솟았다가 바깥으로 퍼지게
+        pivot.add(frond);
+        fern.add(pivot);
+      }
+      fern.position.set(x, 0, z);
+      fern.scale.setScalar(sc);
+      decor.add(shadowAll(fern));
+    }
+    function makeBigLeaf(x, z, sc) {
+      const plant = new THREE.Group();
+      for (let i = 0; i < 4; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.y = (i / 4) * Math.PI * 2 + rand(0, 0.5);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.1, 5), stemMat);
+        stem.position.set(0, 0.5, 0.15);
+        stem.rotation.x = 0.3;
+        const leaf = new THREE.Mesh(leafGeo, bigLeafMat);
+        leaf.scale.set(0.45, 0.04, 0.7);
+        leaf.position.set(0, 1.0, 0.65);
+        leaf.rotation.x = 0.5;
+        pivot.add(stem, leaf);
+        plant.add(pivot);
+      }
+      plant.position.set(x, 0, z);
+      plant.scale.setScalar(sc);
+      decor.add(shadowAll(plant));
+    }
+    // 밤이 아니어도 은은하게 빛나는 신비한 식물 (줄기 + 빛나는 방울)
+    const glowPlants = glowColors.map((color, i) => ({
+      mat: new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2, roughness: 0.4 }),
+      phase: i * 1.6,
+    }));
+    function makeGlowPlant(x, z) {
+      const plant = new THREE.Group();
+      const bulbMat = glowPlants[Math.floor(Math.random() * glowPlants.length)].mat;
+      const n = 3 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const h = rand(0.4, 1.1);
+        const a = Math.random() * Math.PI * 2, d = rand(0, 0.25);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 5), stemMat);
+        stem.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(rand(0.07, 0.12), 10, 8), bulbMat);
+        bulb.position.set(Math.cos(a) * d, h, Math.sin(a) * d);
+        plant.add(stem, bulb);
+      }
+      plant.position.set(x, 0, z);
+      decor.add(plant);
+    }
+    for (let i = 0; i < 190; i++) {
+      const x = (Math.random() - 0.5) * (BOUNDARY * 1.9);
+      const z = (Math.random() - 0.5) * (BOUNDARY * 1.9);
+      if (!freeSpot(x, z)) continue;
+      const k = i % 6;
+      if (k < 2) makeFern(x, z, rand(0.8, 1.5));
+      else if (k < 4) makeBigLeaf(x, z, rand(0.8, 1.4));
+      else makeGlowPlant(x, z);
+    }
+
+    // 모아 둔 장식을 재질별로 합쳐서 장면에 추가
+    {
+      decor.updateMatrixWorld(true);
+      const buckets = new Map();
+      decor.traverse(o => {
+        if (!o.isMesh) return;
+        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        g.applyMatrix4(o.matrixWorld);
+        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        const key = o.material.uuid + (o.castShadow ? '+s' : '');
+        if (!buckets.has(key)) buckets.set(key, { mat: o.material, shadow: o.castShadow, list: [] });
+        buckets.get(key).list.push(g);
+      });
+      for (const { mat, shadow, list } of buckets.values()) {
+        const mesh = new THREE.Mesh(mergeGeometries(list), mat);
+        mesh.castShadow = shadow;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        list.forEach(g => g.dispose());
+      }
+    }
+
+    // ── 대나무 울타리 (산호색 깃발 오두막 옆마당) ──
+    {
+      const fenceMat = soft(0x4a4224, { emissive: 0x3a3a10, emissiveIntensity: 0.3 });
+      const fence = new THREE.Group();
+      for (let i = 0; i <= 6; i++) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 1.1, 8), fenceMat);
+        post.position.set(i * 0.8 - 2.4, 0.55, 0);
+        fence.add(post);
+      }
+      [0.35, 0.75].forEach(y => {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 5, 6), fenceMat);
+        rail.rotation.z = Math.PI / 2;
+        rail.position.y = y;
+        fence.add(rail);
+      });
+      fence.position.set(-15, 0, -6);
+      fence.rotation.y = Math.PI / 4;
+      scene.add(shadowAll(fence));
+      fence.updateMatrixWorld();
+      fence.children.slice(0, 7).forEach(post => {
+        const wp = post.getWorldPosition(new THREE.Vector3());
+        obstacles.push({ x: wp.x, z: wp.z, r: 0.3 });
+      });
+    }
+
+    // ── 나뭇잎 사이로 내리는 달빛 기둥 ──
+    {
+      const rayMat = new THREE.MeshBasicMaterial({
+        color: 0x7fc8ff, transparent: true, opacity: 0.03,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      });
+      [[-6, 6], [8, 2], [-14, -14], [14, 14], [3, -9], [-18, 4]].forEach(([x, z]) => {
+        const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 2.6, 22, 16, 1, true), rayMat);
+        ray.position.set(x - 2, 11, z - 1);
+        ray.rotation.set(0.12, 0, -0.18);
+        scene.add(ray);
+      });
+    }
+
+    // 둥글고 가장자리가 부드럽게 번지는 빛 알갱이 그림 (반딧불 · 별에 사용)
+    const glowDot = glowDotTex();
+    function glowDotTex() {
+      if (glowDotTex.cache) return glowDotTex.cache;
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.25, 'rgba(255,255,255,0.8)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      return (glowDotTex.cache = new THREE.CanvasTexture(c));
+    }
+
+    // ── 반딧불 (천천히 떠다니는 빛 알갱이) ──
+    const fireflies = (() => {
+      const N = 420;
+      const pos = new Float32Array(N * 3);
+      const base = [];
+      for (let i = 0; i < N; i++) {
+        const b = [(Math.random() - 0.5) * BOUNDARY * 2, rand(0.4, 4.5), (Math.random() - 0.5) * BOUNDARY * 2, Math.random() * 6];
+        base.push(b);
+        pos.set(b.slice(0, 3), i * 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: 0xc8ff6a, size: 0.22, map: glowDot, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      scene.add(pts);
+      return { pts, pos, base };
+    })();
+
+    // ── 별: 숲 위 하늘에 흩뿌린 작은 빛 ──
+    {
+      const N = 600, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const a = Math.random() * Math.PI * 2, r = rand(40, 90);
+        pos.set([Math.cos(a) * r, rand(25, 60), Math.sin(a) * r], i * 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcfe4ff, size: 0.5, map: glowDot, transparent: true, depthWrite: false, fog: false })));
+    }
+
+    // 밀림 움직임: 반딧불 떠다니기 + 빛나는 식물 숨쉬듯 깜빡
+    function updateJungle(time) {
+      const { pos, base, pts } = fireflies;
+      for (let i = 0; i < base.length; i++) {
+        const [bx, by, bz, ph] = base[i];
+        pos[i * 3]     = bx + Math.sin(time * 0.4 + ph) * 0.8;
+        pos[i * 3 + 1] = by + Math.sin(time * 0.9 + ph * 2) * 0.3;
+        pos[i * 3 + 2] = bz + Math.cos(time * 0.35 + ph) * 0.8;
+      }
+      pts.geometry.attributes.position.needsUpdate = true;
+      pts.material.opacity = 0.65 + Math.sin(time * 2) * 0.25;
+      for (const g of glowPlants) g.mat.emissiveIntensity = 1.6 + Math.sin(time * 1.5 + g.phase) * 0.7;
+      vineMat.emissiveIntensity = 0.9 + Math.sin(time * 0.8) * 0.3;
+    }
+
+    // ── 캐릭터 만들기: 머리가 큰 2~3등신 (모두 둥근 모양) ──
+    // 플레이어와 마을 주민이 같은 함수로 만들어지고, 색과 머리 모양만 다름
+    // -Z 쪽이 캐릭터의 '앞' (얼굴이 있는 쪽)
+    const HIP = 0.58;                 // 골반 높이 = 짧은 다리 길이
+    const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), m);
+      mesh.position.set(x, y, z);
+      mesh.scale.set(sx, sy, sz);
+      return mesh;
+    };
+    const eyeMat = soft(0x3a2a20, { roughness: 0.4 });
+    const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const cheekMat = soft(0xffa3b1);
+    const mouthMat = soft(0xd9605a);
+
+    // style: { skin, shirt, pants, shoe, hair, hairStyle, capColor, glasses, apron }
+    // hairStyle: 'short'(기본) · 'bun'(쪽머리) · 'pigtails'(양갈래) · 'cap'(모자)
+    function makeChibi(style) {
+      const skinMat  = soft(style.skin  ?? 0xffdcc2);
+      const shirtMat = soft(style.shirt);
+      const pantsMat = soft(style.pants);
+      const shoeMat  = soft(style.shoe);
+      const hairMat  = soft(style.hair);
+
+      const body = new THREE.Group();   // 몸 전체. 원점 = 골반(엉덩이) 높이
+      body.position.y = HIP;
+
+      // 몸통: 동글동글한 캡슐 티셔츠 + 반바지
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.22, 8, 20), shirtMat);
+      torso.position.y = 0.36;
+      body.add(torso);
+      const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.22, 20), pantsMat);
+      shorts.position.y = 0.05;
+      body.add(shorts);
+      if (style.apron) {  // 앞치마
+        const apron = ball(0.24, soft(style.apron), 0, 0.22, -0.17, 1, 1.1, 0.4);
+        body.add(apron);
+      }
+
+      // 머리: 큰 공 + 둥근 머리카락 + 반짝이는 눈 + 볼터치
+      const head = new THREE.Group();
+      head.position.y = 1.12;
+      body.add(head);
+      head.add(ball(0.48, skinMat, 0, 0, 0));
+      // 뒤통수와 정수리를 덮는 반구 머리카락 (뒤로 살짝 기울임)
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.52, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat
+      );
+      hair.rotation.x = 0.45;
+      hair.position.y = 0.02;
+      head.add(hair);
+
+      const hs = style.hairStyle ?? 'short';
+      if (hs !== 'cap') {
+        head.add(ball(0.2, hairMat, -0.14, 0.3, -0.3, 1.4, 0.55, 0.8));  // 앞머리 왼쪽
+        head.add(ball(0.2, hairMat,  0.16, 0.32, -0.28, 1.3, 0.5, 0.8)); // 앞머리 오른쪽
+      }
+      if (hs === 'short') {
+        head.add(ball(0.09, hairMat, 0.05, 0.55, 0.05, 1, 1.4, 1));      // 삐죽 솟은 머리 한 가닥
+      } else if (hs === 'bun') {
+        head.add(ball(0.2, hairMat, 0, 0.42, 0.3));                      // 동그란 쪽머리
+      } else if (hs === 'pigtails') {
+        const ribbonMat = soft(style.ribbon ?? 0xff6f91);
+        [-1, 1].forEach(side => {
+          head.add(ball(0.17, hairMat, 0.5 * side, -0.05, 0.12, 0.9, 1.3, 0.9)); // 양갈래
+          head.add(ball(0.07, ribbonMat, 0.44 * side, 0.12, 0.12));             // 리본 구슬
+        });
+      } else if (hs === 'cap') {
+        const capMat = soft(style.capColor);
+        const cap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.53, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), capMat
+        );
+        cap.position.y = 0.06;
+        head.add(cap);
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20, 1, false, Math.PI / 2, Math.PI), capMat);
+        brim.position.set(0, 0.24, -0.38);  // 앞쪽 챙
+        head.add(brim);
+      }
+
+      [-1, 1].forEach(side => {
+        const eye = ball(0.065, eyeMat, 0.16 * side, 0.02, -0.435, 0.85, 1.25, 0.5);
+        eye.add(ball(0.022, shineMat, 0.02, 0.025, -0.05));  // 눈 속 반짝임
+        head.add(eye);
+        head.add(ball(0.08, cheekMat, 0.27 * side, -0.11, -0.37, 1, 0.6, 0.35)); // 볼터치
+      });
+      head.add(ball(0.04, skinMat, 0, -0.05, -0.475));                // 작은 코
+      head.add(ball(0.035, mouthMat, 0, -0.15, -0.445, 1.5, 0.7, 0.6)); // 입
+
+      if (style.glasses) {  // 동그란 안경
+        const glassMat = soft(style.glasses);
+        [-1, 1].forEach(side => {
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 8, 20), glassMat);
+          rim.position.set(0.16 * side, 0.02, -0.48);
+          head.add(rim);
+        });
+        const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6), glassMat);
+        bridge.rotation.z = Math.PI / 2;
+        bridge.position.set(0, 0.04, -0.49);
+        head.add(bridge);
+      }
+
+      // 팔: 어깨를 축으로 흔들리도록 '어깨 관절' 그룹 안에 넣음
+      function makeArm(side) {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(0.31 * side, 0.55, 0);
+        shoulder.add(ball(0.11, shirtMat, 0, -0.04, 0));                 // 둥근 소매
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.2, 6, 12), skinMat);
+        arm.position.y = -0.2;
+        shoulder.add(arm);
+        shoulder.add(ball(0.095, skinMat, 0, -0.38, 0));                 // 동그란 손
+        body.add(shoulder);
+        return shoulder;
+      }
+      // 다리: 엉덩이를 축으로 흔들리도록 '골반 관절' 그룹 안에 넣음
+      function makeLeg(side) {
+        const hip = new THREE.Group();
+        hip.position.set(0.13 * side, 0, 0);
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.22, 6, 12), skinMat);
+        leg.position.y = -0.25;
+        hip.add(leg);
+        hip.add(ball(0.13, shoeMat, 0, -0.5, -0.04, 1, 0.6, 1.4));      // 통통한 신발
+        body.add(hip);
+        return hip;
+      }
+      const armL = makeArm(-1), armR = makeArm(1);
+      const legL = makeLeg(-1), legR = makeLeg(1);
+      shadowAll(body);
+      return { body, head, armL, armR, legL, legR };
+    }
+
+    // ── 플레이어 ──
+    const player = new THREE.Group();
+    const playerParts = makeChibi({
+      shirt: 0x8fd3c7,  // 민트 티셔츠
+      pants: 0x7b8fd9,  // 연청 반바지
+      shoe:  0xff8a7a,  // 산호색 신발
+      hair:  0x8a5a3c,  // 밤색 머리
+    });
+    const body = playerParts.body;
+    player.add(body);
+    let playerVisual = body;  // 똥 밟았을 때 깜빡일 대상 (실사 모델을 불러오면 그 모델로 바뀜)
+
+    // 걷기 · 달리기 · 점프 동작 (플레이어 · 주민 공용)
+    function animateChibi(parts, moving, running, inAir, t, dt) {
+      const { body, head, armL, armR, legL, legR } = parts;
+      let swing = 0, armSide = 0, lean = 0;
+      let legLX, legRX;
+      if (inAir) {
+        armSide = 2.3;                 // 팔을 옆으로 번쩍
+        legLX = 0.6; legRX = -0.3;     // 한 다리는 앞, 한 다리는 뒤
+      } else {
+        if (moving) {
+          const speed = running ? 14 : 9;
+          const amp = running ? 0.95 : 0.6;
+          swing = Math.sin(t * speed) * amp;
+          lean = running ? -0.15 : -0.04;  // 달릴 땐 몸을 앞으로 기울임
+        }
+        legLX = swing; legRX = -swing;
+      }
+      const k = Math.min(1, 15 * dt);  // 자세가 갑자기 바뀌지 않도록 부드럽게
+      const ease = (obj, axis, target) => { obj.rotation[axis] += (target - obj.rotation[axis]) * k; };
+      ease(legL, 'x', legLX);
+      ease(legR, 'x', legRX);
+      ease(armL, 'x', inAir ? 0 : -swing);   // 팔은 다리와 반대로
+      ease(armR, 'x', inAir ? 0 : swing);
+      ease(armL, 'z', -armSide);
+      ease(armR, 'z', armSide);
+      ease(body, 'x', lean);
+      // 걸음마다 몸이 살짝 위아래로
+      const bob = moving && !inAir ? Math.abs(Math.sin(t * (running ? 14 : 9))) * 0.08 : 0;
+      body.position.y = HIP + bob;
+      // 걸을 때 머리가 살짝 갸웃갸웃 (귀여운 느낌)
+      ease(head, 'z', moving && !inAir ? Math.sin(t * (running ? 7 : 4.5)) * 0.08 : 0);
+    }
+
+    player.position.set(0, 0, 14); // 마을 남쪽 길 위에서 우물(앞쪽)을 바라보며 시작
+    scene.add(player);
+
+    // ── 카메라 (3인칭: 캐릭터 뒤 · 약간 위) ──
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    // 카메라는 캐릭터 주위를 도는 '궤도' 위에 있음
+    const cam = {
+      yaw: 0,        // 좌우 회전 (0이면 캐릭터 뒤 = +Z 쪽)
+      pitch: 0.46,   // 위아래 각도 (클수록 위에서 내려다봄)
+      dist: 9,       // 캐릭터와의 거리
+    };
+    const camTarget = new THREE.Vector3();
+
+    function cameraGoal() {
+      const p = player.position;
+      return new THREE.Vector3(
+        p.x + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+        p.y + 1 + cam.dist * Math.sin(cam.pitch),
+        p.z + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
+      );
+    }
+
+    function updateCamera(dt) {
+      // 목표 위치로 부드럽게 따라가기 (dt가 커도 튀지 않게 지수 보간)
+      const t = 1 - Math.exp(-8 * dt);
+      camera.position.lerp(cameraGoal(), t);
+      camTarget.lerp(new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z), t);
+      camera.lookAt(camTarget);
+    }
+    // 시작할 때는 바로 제자리에
+    camera.position.copy(cameraGoal());
+    camTarget.set(player.position.x, player.position.y + 1.5, player.position.z);
+
+    // ── 빛 번짐(블룸): 빛나는 것들 주변으로 빛이 퍼져 보이게 ──
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.75, 0.5, 0.25);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    // ── 창 크기 대응 ───────────────────────
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ═════════════ 3단계: 움직임 ═════════════
+    // ── 입력: 키보드 ───────────────────────
+    const keys = new Set();
+    const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+                       'Space', 'ShiftLeft', 'ShiftRight', 'KeyQ', 'KeyE'];
+    let talking = false;  // 주민과 대화 중이면 이동 입력을 받지 않음
+    window.addEventListener('keydown', e => {
+      if (talking) return;  // 대화 중 키는 대화창에서 처리
+      if (GAME_KEYS.includes(e.code)) { keys.add(e.code); e.preventDefault(); }
+    });
+    window.addEventListener('keyup', e => keys.delete(e.code));
+    window.addEventListener('blur', () => keys.clear()); // 창 밖으로 나가면 키 풀기
+
+    // ── 입력: 마우스 드래그로 카메라 돌리기, 휠로 확대/축소 ──
+    let dragging = false;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      dragging = true;
+      renderer.domElement.setPointerCapture(e.pointerId);
+    });
+    renderer.domElement.addEventListener('pointerup', () => { dragging = false; });
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      cam.yaw   -= e.movementX * 0.005;
+      cam.pitch  = THREE.MathUtils.clamp(cam.pitch + e.movementY * 0.004, 0.1, 1.2);
+    });
+    renderer.domElement.addEventListener('wheel', e => {
+      cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.01, 4, 16);
+      e.preventDefault();
+    }, { passive: false });
+
+    // ── 이동 관련 값 ───────────────────────
+    const WALK_SPEED = 6;
+    const RUN_SPEED = 11;
+    const JUMP_SPEED = 9;
+    const GRAVITY = 25;
+    const PLAYER_RADIUS = 0.5;
+    let velocityY = 0;
+
+    // 각도 차이를 -π ~ π 로 (가장 가까운 쪽으로 돌기 위해)
+    function angleDiff(a, b) {
+      return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    }
+
+    // 집·나무·우물·바위와 겹치면 바깥으로 밀어내기
+    function resolveCollisions() {
+      const p = player.position;
+      for (const o of obstacles) {
+        const dx = p.x - o.x, dz = p.z - o.z;
+        const d = Math.hypot(dx, dz);
+        const minD = o.r + PLAYER_RADIUS;
+        if (d < minD && d > 0.0001) {
+          p.x = o.x + (dx / d) * minD;
+          p.z = o.z + (dz / d) * minD;
+        }
+      }
+      // 마을 주민과도 겹치지 않게
+      for (const n of npcs) {
+        const np = n.root.position;
+        const dx = p.x - np.x, dz = p.z - np.z;
+        const d = Math.hypot(dx, dz);
+        const minD = NPC_RADIUS + PLAYER_RADIUS;
+        if (d < minD && d > 0.0001) {
+          p.x = np.x + (dx / d) * minD;
+          p.z = np.z + (dz / d) * minD;
+        }
+      }
+      p.x = THREE.MathUtils.clamp(p.x, -BOUNDARY, BOUNDARY);
+      p.z = THREE.MathUtils.clamp(p.z, -BOUNDARY, BOUNDARY);
+    }
+
+    function updatePlayer(dt) {
+      // Q/E 로도 카메라 회전
+      if (keys.has('KeyQ')) cam.yaw += 2 * dt;
+      if (keys.has('KeyE')) cam.yaw -= 2 * dt;
+
+      // 입력 → 카메라 기준 방향 (앞 = 카메라가 바라보는 쪽)
+      let f = 0, r = 0;
+      if (keys.has('KeyW') || keys.has('ArrowUp'))    f += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown'))  f -= 1;
+      if (keys.has('KeyD') || keys.has('ArrowRight')) r += 1;
+      if (keys.has('KeyA') || keys.has('ArrowLeft'))  r -= 1;
+
+      const moving = f !== 0 || r !== 0;
+      if (moving) {
+        const fwdX = -Math.sin(cam.yaw), fwdZ = -Math.cos(cam.yaw);
+        const rightX = Math.cos(cam.yaw), rightZ = -Math.sin(cam.yaw);
+        let dx = fwdX * f + rightX * r;
+        let dz = fwdZ * f + rightZ * r;
+        const len = Math.hypot(dx, dz);
+        dx /= len; dz /= len;
+
+        const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+        const speed = running ? RUN_SPEED : WALK_SPEED;
+        player.position.x += dx * speed * dt;
+        player.position.z += dz * speed * dt;
+
+        // 이동 방향을 부드럽게 바라보기 (캐릭터 앞 = -Z)
+        const targetAngle = Math.atan2(-dx, -dz);
+        player.rotation.y += angleDiff(player.rotation.y, targetAngle) * Math.min(1, 12 * dt);
+      }
+
+      // 점프 + 중력
+      const onGround = player.position.y <= 0;
+      if (keys.has('Space') && onGround) velocityY = JUMP_SPEED;
+      velocityY -= GRAVITY * dt;
+      player.position.y += velocityY * dt;
+      if (player.position.y < 0) { player.position.y = 0; velocityY = 0; }
+
+      // 팔다리 흔들기 (걷기 · 달리기 · 점프 자세)
+      const t = performance.now() / 1000;
+      const runningNow = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      if (player.userData.human) {
+        // 실사 모델: 평소 이동은 달리기 동작, Shift 를 누르면 더 빠르게
+        animateHuman(player.userData.human, moving ? 'Run' : 'Idle', moving && runningNow ? 1.35 : 1, dt);
+      } else {
+        animateChibi(playerParts, moving, runningNow, player.position.y > 0.05, t, dt);
+      }
+
+      resolveCollisions();
+    }
+
+    // ═════════════ 4단계: 상호작용 ═════════════
+    const hud = document.getElementById('hud');
+    const winBox = document.getElementById('win');
+    const winTime = document.getElementById('win-time');
+    const PICKUP_DIST = 1.3;
+    let collectedCount = 0;
+    let startTime = performance.now();
+    let finished = false;
+    // 똥 피하기용 상태
+    const MAX_HEARTS = 3;
+    let hearts = MAX_HEARTS;
+    let invincible = 0;  // 똥 밟은 직후 잠깐 무적 (초)
+
+    gems.forEach(g => { g.userData.collected = false; g.userData.fade = 0; });
+
+    function updateHud() {
+      const heartText = '❤️'.repeat(hearts) + '🤍'.repeat(MAX_HEARTS - hearts);
+      hud.innerHTML = `💎 모은 보석: ${collectedCount} / ${gems.length}<br>${heartText}`;
+    }
+
+    // ── 효과음 (Web Audio로 직접 만든 소리, 파일 필요 없음) ──
+    let audioCtx = null;
+    function tone(freq, start, duration, type = 'sine', volume = 0.15) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audioCtx.currentTime + start;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration);
+    }
+    const playPickup = () => { tone(880, 0, 0.15, 'triangle'); tone(1320, 0.08, 0.25, 'triangle'); };
+    const playFanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.4, 'square', 0.08));
+
+    // ── 반짝임 조각: 보석을 주우면 사방으로 튀었다 사라짐 ──
+    const sparkles = [];
+    const sparkleGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+    function burst(pos, color) {
+      for (let i = 0; i < 16; i++) {
+        const m = new THREE.Mesh(sparkleGeo, new THREE.MeshBasicMaterial({ color, transparent: true }));
+        m.position.copy(pos);
+        m.userData.vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 6, 2 + Math.random() * 4, (Math.random() - 0.5) * 6
+        );
+        m.userData.life = 1;
+        scene.add(m);
+        sparkles.push(m);
+      }
+    }
+    function updateSparkles(dt) {
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i];
+        s.userData.vel.y -= 9 * dt;
+        s.position.addScaledVector(s.userData.vel, dt);
+        s.rotation.x += 5 * dt;
+        s.userData.life -= dt * 1.5;
+        s.material.opacity = Math.max(0, s.userData.life);
+        if (s.userData.life <= 0) {
+          scene.remove(s);
+          s.material.dispose();
+          sparkles.splice(i, 1);
+        }
+      }
+    }
+
+    // ── 보석 줍기 검사 ─────────────────────
+    function checkPickups() {
+      if (finished) return;
+      const p = player.position;
+      for (const g of gems) {
+        if (g.userData.collected) continue;
+        const d = Math.hypot(p.x - g.position.x, p.z - g.position.z);
+        if (d < PICKUP_DIST && p.y < 2.5) {
+          g.userData.collected = true;
+          g.userData.fade = 1;
+          collectedCount++;
+          updateHud();
+          hud.classList.add('pop');
+          setTimeout(() => hud.classList.remove('pop'), 150);
+          burst(g.position, g.material.color);
+          playPickup();
+          if (collectedCount === gems.length) finishGame();
+        }
+      }
+    }
+
+    function finishGame() {
+      finished = true;
+      const sec = ((performance.now() - startTime) / 1000).toFixed(1);
+      document.getElementById('win-title').textContent = '마을의 보석을 모두 찾았다!';
+      winBox.classList.remove('lose');
+      winTime.textContent = `걸린 시간: ${sec}초 · 남은 하트: ${'❤️'.repeat(hearts)}`;
+      setTimeout(() => { winBox.classList.add('show'); playFanfare(); }, 500);
+    }
+
+    // ── 다시 하기: 보석을 새 자리에 흩어 놓기 ──
+    function randomGemSpot(placed) {
+      for (let tries = 0; tries < 500; tries++) {
+        const x = (Math.random() * 2 - 1) * (BOUNDARY - 4);
+        const z = (Math.random() * 2 - 1) * (BOUNDARY - 4);
+        const blocked = obstacles.some(o => Math.hypot(x - o.x, z - o.z) < o.r + 1.2);
+        const outsideForest = Math.hypot(x, z) > BOUNDARY - 4; // 둘레 숲 바깥(모서리)엔 안 두기
+        const nearStart = Math.hypot(x - 0, z - 14) < 6;
+        if (outsideForest) continue;
+        const nearOther = placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 5);
+        if (!blocked && !nearStart && !nearOther) return [x, z];
+      }
+      return [0, 5]; // 자리를 못 찾으면 우물 앞 (거의 일어나지 않음)
+    }
+
+    function resetGame() {
+      const placed = [];
+      gems.forEach(g => {
+        const [x, z] = randomGemSpot(placed);
+        placed.push([x, z]);
+        g.position.set(x, 1, z);
+        g.scale.setScalar(1);
+        g.visible = true;
+        g.userData.collected = false;
+        g.userData.fade = 0;
+      });
+      placePoops(placed);
+      player.position.set(0, 0, 14);
+      player.rotation.y = 0;
+      velocityY = 0;
+      knock.set(0, 0, 0);
+      cam.yaw = 0;
+      collectedCount = 0;
+      hearts = MAX_HEARTS;
+      invincible = 0;
+      playerVisual.visible = true;
+      finished = false;
+      startTime = performance.now();
+      updateHud();
+      winBox.classList.remove('show');
+      endTalk();
+      clearHintBeams();
+      document.activeElement?.blur(); // 버튼에 포커스가 남아 Space로 또 눌리는 것 방지
+    }
+    document.getElementById('restart').addEventListener('click', resetGame);
+    window.addEventListener('keydown', e => {
+      if (finished && e.code === 'Enter') resetGame();
+    });
+
+    // ═════════════ 추가: 똥 피하기 💩 ═════════════
+    const POOP_COUNT = 14;
+    const POOP_RADIUS = 0.45;   // 밟힘 판정 크기
+    const poops = [];
+    const knock = new THREE.Vector3(); // 똥 밟고 튕겨 나가는 속도
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+
+    // 똥 모양: 아래가 넓은 도넛 3단 + 뾰족한 꼭지
+    const poopMat = new THREE.MeshStandardMaterial({ color: 0x7b4a1e, roughness: 0.6 });
+    function makePoop() {
+      const poop = new THREE.Group();
+      [[0.42, 0.16, 0.14], [0.31, 0.14, 0.38], [0.19, 0.11, 0.58]].forEach(([R, tube, y]) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 10, 20), poopMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = y;
+        poop.add(ring);
+      });
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 10), poopMat);
+      tip.position.y = 0.78;
+      tip.rotation.z = 0.3; // 살짝 휘어진 꼭지
+      poop.add(tip);
+      // 하얀 눈 두 개 (귀엽게)
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+      [-0.12, 0.12].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), eyeMat);
+        eye.position.set(ex, 0.42, 0.47);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), pupilMat);
+        pupil.position.set(0, 0, 0.05);
+        eye.add(pupil);
+        poop.add(eye);
+      });
+      return shadowAll(poop);
+    }
+
+    // 집·나무·보석·출발점과 겹치지 않는 자리에 똥 깔기
+    function placePoops(gemSpots) {
+      const taken = [];
+      for (const poop of poops) {
+        for (let tries = 0; tries < 500; tries++) {
+          const x = (Math.random() * 2 - 1) * (BOUNDARY - 3);
+          const z = (Math.random() * 2 - 1) * (BOUNDARY - 3);
+          if (Math.hypot(x, z) > BOUNDARY - 3) continue;                                // 숲 바깥 X
+          if (Math.hypot(x, z - 14) < 4) continue;                                       // 출발점 X
+          if (obstacles.some(o => Math.hypot(x - o.x, z - o.z) < o.r + 1)) continue;    // 집·나무 X
+          if (gemSpots.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2)) continue;    // 보석 바로 옆 X
+          if (taken.some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.5)) continue;     // 똥끼리 너무 붙지 않게
+          taken.push([x, z]);
+          poop.position.set(x, 0, z);
+          poop.rotation.y = Math.random() * Math.PI * 2;
+          break;
+        }
+      }
+    }
+
+    for (let i = 0; i < POOP_COUNT; i++) {
+      const poop = makePoop();
+      scene.add(poop);
+      poops.push(poop);
+    }
+    placePoops(gems.map(g => [g.position.x, g.position.z]));
+    updateHud(); // 하트 표시를 처음부터 보이게
+
+    const playSplat = () => { tone(220, 0, 0.12, 'sawtooth', 0.12); tone(110, 0.08, 0.3, 'sawtooth', 0.12); };
+    const playLose = () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.18, 0.4, 'triangle', 0.12));
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 900);
+    }
+
+    function stepOnPoop(poop) {
+      hearts--;
+      invincible = 1.5;
+      updateHud();
+      playSplat();
+      burst(new THREE.Vector3(poop.position.x, 0.4, poop.position.z), new THREE.Color(0x7b4a1e));
+      // 똥에서 멀어지는 쪽으로 미끄러지듯 튕겨 나감 + 살짝 폴짝
+      const away = new THREE.Vector3(player.position.x - poop.position.x, 0, player.position.z - poop.position.z);
+      if (away.lengthSq() < 0.0001) away.set(0, 0, 1);
+      knock.copy(away.normalize().multiplyScalar(9));
+      velocityY = 6;
+      if (hearts <= 0) {
+        gameOver();
+      } else {
+        showToast(`💩 으악! 똥을 밟았다! (남은 하트 ${hearts})`);
+      }
+    }
+
+    function gameOver() {
+      finished = true;
+      showToast('💩 으악!!');
+      document.getElementById('win-title').textContent = '똥을 너무 많이 밟았다...';
+      winTime.textContent = `모은 보석: ${collectedCount} / ${gems.length} · 다음엔 잘 피해 보자!`;
+      winBox.classList.add('lose');
+      setTimeout(() => { winBox.classList.add('show'); playLose(); }, 700);
+    }
+
+    function updatePoops(time, dt) {
+      // 똥이 살짝 꿀렁꿀렁 (말랑해 보이게)
+      poops.forEach((poop, i) => {
+        const s = Math.sin(time * 4 + i) * 0.05;
+        poop.scale.set(1 + s, 1 - s, 1 + s);
+      });
+
+      // 튕겨 나가는 힘은 점점 줄어듦
+      if (knock.lengthSq() > 0.001) {
+        player.position.addScaledVector(knock, dt);
+        knock.multiplyScalar(Math.exp(-6 * dt));
+        resolveCollisions();
+      }
+
+      // 무적 시간 동안 캐릭터 깜빡깜빡
+      if (invincible > 0) {
+        invincible -= dt;
+        playerVisual.visible = invincible <= 0 || Math.floor(invincible * 10) % 2 === 0;
+      }
+
+      // 밟힘 검사: 점프 중(발이 높이 떠 있음)이면 안 밟힘
+      if (finished || invincible > 0 || player.position.y > 0.4) return;
+      const p = player.position;
+      for (const poop of poops) {
+        if (Math.hypot(p.x - poop.position.x, p.z - poop.position.z) < POOP_RADIUS + PLAYER_RADIUS * 0.6) {
+          stepOnPoop(poop);
+          break;
+        }
+      }
+    }
+
+    // ═════════════ 추가: 말 거는 마을 주민 NPC 🗨️ ═════════════
+    const NPC_RADIUS = 0.45;
+    const TALK_DIST = 2.6;      // 이 거리 안에서 F 키로 말 걸기
+    const NOTICE_DIST = 3.5;    // 이 거리 안에 오면 주민이 멈춰서 쳐다봄
+
+    // 보석 위치를 설명할 때 쓰는 마을의 기준점들
+    const LANDMARKS = [
+      { name: '우물', x: 0, z: 0 },
+      { name: '산호색 깃발 오두막', x: -10, z: -10 },
+      { name: '하늘색 깃발 오두막', x: 11, z: -9 },
+      { name: '연보라 깃발 오두막', x: -11, z: 10 },
+      { name: '마을 입구', x: 0, z: 18 },
+      { name: '폭포 연못', x: POND.x, z: POND.z },
+    ];
+    // 북쪽 = 처음 시작할 때 바라보는 쪽(-Z)
+    const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+    function describeSpot(x, z) {
+      let best = LANDMARKS[0], bestD = Infinity;
+      for (const l of LANDMARKS) {
+        const d = Math.hypot(x - l.x, z - l.z);
+        if (d < bestD) { best = l; bestD = d; }
+      }
+      if (bestD < 2.5) return `${best.name} 바로 옆`;
+      const angle = Math.atan2(x - best.x, -(z - best.z));        // 0 = 북, 시계 방향
+      const idx = ((Math.round(angle / (Math.PI / 4)) % 8) + 8) % 8;
+      return `${best.name} ${DIRS[idx]}쪽`;
+    }
+
+    // 주민 정보: 생김새 · 집 근처 위치 · 목소리 높이 · 말투
+    const NPC_DATA = [
+      {
+        name: '경비대장 강도윤', color: '#f4a940', voice: 0.9, speed: 1.8,
+        home: [-6, -8],
+        style: { shirt: 0x8a7b5c, pants: 0x4f5a4a, shoe: 0x3a3a3a, hair: 0x2a1d14,
+                 hairStyle: 'short' },
+        hello: [
+          '반갑습니다. 이 마을 경비대장 강도윤입니다.\n순찰 중이니 편하게 둘러보세요.',
+          '오늘도 마을은 조용합니다.\n급하면 Shift를 누르고 달려 보세요. 훨씬 빠릅니다.',
+          '아침마다 우물에서 마을 입구까지 순찰을 돕니다.\n이상한 게 보이면 말씀해 주세요.',
+        ],
+        hint: spot => `마침 잘 오셨습니다. 순찰하다가\n${spot}에서 반짝이는 걸 봤어요. 위치를 빛으로 표시해 드리죠.`,
+        poop: '그리고 길 곳곳에 똥이 있으니 주의하세요.\n앞에 보이면 Space로 뛰어넘으시면 됩니다.',
+        bye: ['그럼 안전하게 다니세요.', '필요하면 언제든 불러 주세요.'],
+      },
+      {
+        name: '작곡가 한서아', color: '#ff8fab', voice: 1.3, speed: 1.4,
+        home: [7, -5],
+        style: { shirt: 0x8a8a8a, pants: 0xc9b23a, shoe: 0xffffff, hair: 0x1e1612,
+                 hairStyle: 'pigtails', ribbon: 0xff6f91 },
+        hello: [
+          '어, 안녕하세요! 저는 한서아예요.\n이 마을에서 음악을 만들고 있어요.',
+          '여기 바람 소리, 새소리가 다 영감이 되거든요.\n헤드폰을 벗기가 아까울 정도예요.',
+          '방금 우물 옆에서 멜로디 하나 떠올랐어요.\n완성되면 들려드릴게요!',
+        ],
+        hint: spot => `아, 산책하다가 ${spot}에서\n뭔가 반짝이는 걸 봤어요. 빛기둥으로 알려 드릴게요!`,
+        poop: '참, 길에 똥이 좀 있더라고요.\n밟으면 하트가 줄어드니까 꼭 피해 다니세요.',
+        bye: ['또 들러 주세요!', '좋은 하루 보내세요~'],
+      },
+      {
+        name: '카페 사장 윤하린', color: '#a68bd6', voice: 1.15, speed: 1.1,
+        home: [-7, 7],
+        style: { shirt: 0xb79ce0, pants: 0x8a7ca8, shoe: 0x8a5a3c, hair: 0x4a3020,
+                 hairStyle: 'bun', apron: 0xfff1d6 },
+        hello: [
+          '어서 오세요. 저 연보라 깃발 오두막에서\n작은 카페를 하는 윤하린이에요.',
+          '우물물로 내린 커피가 이 마을 명물이에요.\n지나가다 한 잔 하고 가세요.',
+          '손님이 오시니 마을이 한결 활기차네요.',
+        ],
+        hint: spot => `아침에 원두 사러 가다가 보니\n${spot}에 반짝이는 게 있더라고요. 하늘에 빛으로 표시해 둘게요.`,
+        poop: '바닥은 잘 보고 다니세요.\n똥은 Space로 가볍게 뛰어넘으면 돼요.',
+        bye: ['조심히 다니세요.', '커피 생각나면 언제든 들르세요.'],
+      },
+    ];
+
+    const npcs = NPC_DATA.map((data, i) => {
+      const root = new THREE.Group();
+      const parts = makeChibi(data.style);
+      root.add(parts.body);
+      root.position.set(data.home[0], 0, data.home[1]);
+      root.rotation.y = Math.random() * Math.PI * 2;
+      scene.add(root);
+      return {
+        ...data, root, parts,
+        state: 'idle', timer: 1 + Math.random() * 2,
+        target: new THREE.Vector3(), walkTime: 0,
+        phase: i * 1.7,        // 걷는 박자가 서로 다르게
+        moving: false,
+      };
+    });
+
+    function pushOutOfObstacles(pos, radius) {
+      for (const o of obstacles) {
+        const dx = pos.x - o.x, dz = pos.z - o.z;
+        const d = Math.hypot(dx, dz);
+        const minD = o.r + radius;
+        if (d < minD && d > 0.0001) {
+          pos.x = o.x + (dx / d) * minD;
+          pos.z = o.z + (dz / d) * minD;
+        }
+      }
+      pos.x = THREE.MathUtils.clamp(pos.x, -BOUNDARY, BOUNDARY);
+      pos.z = THREE.MathUtils.clamp(pos.z, -BOUNDARY, BOUNDARY);
+    }
+
+    // 집 근처에서 걸어갈 다음 목적지 고르기
+    function pickWanderTarget(npc) {
+      for (let tries = 0; tries < 30; tries++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 1 + Math.random() * 4;
+        const x = npc.home[0] + Math.cos(a) * r;
+        const z = npc.home[1] + Math.sin(a) * r;
+        if (obstacles.some(o => Math.hypot(x - o.x, z - o.z) < o.r + 0.8)) continue;
+        npc.target.set(x, 0, z);
+        return true;
+      }
+      return false;
+    }
+
+    function turnToward(obj, x, z, dt, speed = 8) {
+      const targetAngle = Math.atan2(-(x - obj.position.x), -(z - obj.position.z));
+      obj.rotation.y += angleDiff(obj.rotation.y, targetAngle) * Math.min(1, speed * dt);
+    }
+
+    function updateNpcs(time, dt) {
+      for (const npc of npcs) {
+        const pos = npc.root.position;
+        const distToPlayer = Math.hypot(player.position.x - pos.x, player.position.z - pos.z);
+        npc.moving = false;
+
+        if (dialog.npc === npc || distToPlayer < NOTICE_DIST) {
+          // 대화 중이거나 플레이어가 가까이 오면 멈춰서 바라봄
+          turnToward(npc.root, player.position.x, player.position.z, dt);
+        } else if (npc.state === 'idle') {
+          npc.timer -= dt;
+          if (npc.timer <= 0 && pickWanderTarget(npc)) {
+            npc.state = 'walk';
+            npc.walkTime = 0;
+          }
+        } else {
+          // 목적지까지 천천히 걷기
+          const dx = npc.target.x - pos.x, dz = npc.target.z - pos.z;
+          const d = Math.hypot(dx, dz);
+          npc.walkTime += dt;
+          if (d < 0.2 || npc.walkTime > 8) {   // 도착했거나 어딘가 막혀서 오래 걸리면 쉬기
+            npc.state = 'idle';
+            npc.timer = 2 + Math.random() * 4;
+          } else {
+            pos.x += (dx / d) * npc.speed * dt;
+            pos.z += (dz / d) * npc.speed * dt;
+            turnToward(npc.root, npc.target.x, npc.target.z, dt);
+            npc.moving = true;
+          }
+        }
+        pushOutOfObstacles(pos, NPC_RADIUS);
+        if (npc.human) {
+          animateHuman(npc.human, npc.moving ? 'Walk' : 'Idle', npc.moving ? npc.speed / 1.6 : 1, dt);
+        } else {
+          animateChibi(npc.parts, npc.moving, false, false, time + npc.phase, dt);
+        }
+      }
+    }
+
+    // ── 보석 위치를 알려 주는 빛기둥 ──
+    const hintBeams = [];
+    function showHintBeam(gem) {
+      if (gem.userData.beam) { gem.userData.beam.userData.life = 8; return; }
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 30, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: gem.material.color, transparent: true, opacity: 0.45,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+        })
+      );
+      beam.position.set(gem.position.x, 15, gem.position.z);
+      beam.userData.life = 8;   // 8초 동안 보임
+      beam.userData.gem = gem;
+      gem.userData.beam = beam;
+      scene.add(beam);
+      hintBeams.push(beam);
+    }
+    function removeBeam(beam) {
+      scene.remove(beam);
+      beam.geometry.dispose();
+      beam.material.dispose();
+      beam.userData.gem.userData.beam = null;
+      hintBeams.splice(hintBeams.indexOf(beam), 1);
+    }
+    function clearHintBeams() {
+      [...hintBeams].forEach(removeBeam);
+    }
+    function updateHintBeams(dt) {
+      for (const beam of [...hintBeams]) {
+        if (!dialog.npc) beam.userData.life -= dt;   // 대화 중에는 줄지 않음
+        beam.material.opacity = 0.45 * Math.min(1, beam.userData.life / 2) * (0.8 + Math.sin(performance.now() / 150) * 0.2);
+        if (beam.userData.life <= 0 || beam.userData.gem.userData.collected) removeBeam(beam);
+      }
+    }
+
+    // ── 대화창 ─────────────────────────────
+    const dialogEl = document.getElementById('dialog');
+    const dialogName = dialogEl.querySelector('.name');
+    const dialogText = dialogEl.querySelector('.text');
+    const talkHint = document.getElementById('talk-hint');
+    const dialog = { npc: null, lines: [], index: 0, shown: 0, gem: null };
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    function nearestNpc() {
+      let best = null, bestD = TALK_DIST;
+      for (const npc of npcs) {
+        const d = Math.hypot(player.position.x - npc.root.position.x, player.position.z - npc.root.position.z);
+        if (d < bestD) { best = npc; bestD = d; }
+      }
+      return best;
+    }
+
+    function startTalk(npc) {
+      talking = true;
+      keys.clear();
+      dialog.npc = npc;
+      dialog.index = 0;
+      dialog.shown = 0;
+      dialog.gem = null;
+      dialog.hintLine = -1;
+
+      // 상황에 맞는 대사 만들기: 인사 → (똥 조심) → 보석 힌트 → 작별
+      const lines = [pick(npc.hello)];
+      if (hearts < MAX_HEARTS || Math.random() < 0.4) lines.push(npc.poop);
+      // 플레이어에게서 가장 가까운, 아직 못 주운 보석
+      let target = null, bestD = Infinity;
+      for (const g of gems) {
+        if (g.userData.collected) continue;
+        const d = Math.hypot(g.position.x - player.position.x, g.position.z - player.position.z);
+        if (d < bestD) { target = g; bestD = d; }
+      }
+      if (target) {
+        lines.push(npc.hint(describeSpot(target.position.x, target.position.z)));
+        dialog.gem = target;
+        dialog.hintLine = lines.length - 1;
+      }
+      lines.push(pick(npc.bye));
+      dialog.lines = lines;
+
+      dialogName.textContent = npc.name;
+      dialogName.style.background = npc.color;
+      dialogText.textContent = '';
+      dialogEl.classList.add('show');
+      talkHint.style.display = 'none';
+    }
+
+    function advanceTalk() {
+      const line = dialog.lines[dialog.index];
+      if (dialog.shown < line.length) {        // 글자가 다 안 나왔으면 한 번에 다 보여 주기
+        dialog.shown = line.length;
+        dialogText.textContent = line;
+        return;
+      }
+      dialog.index++;
+      dialog.shown = 0;
+      dialogText.textContent = '';
+      if (dialog.index >= dialog.lines.length) endTalk();
+    }
+
+    function endTalk() {
+      talking = false;
+      dialog.npc = null;
+      dialogEl.classList.remove('show');
+    }
+
+    function updateDialog(dt) {
+      if (dialog.npc) {
+        // 대화 중: 서로 마주 보기 + 한 글자씩 타자 치듯 보여 주기
+        turnToward(player, dialog.npc.root.position.x, dialog.npc.root.position.z, dt);
+        const line = dialog.lines[dialog.index];
+        if (dialog.shown < line.length) {
+          const before = Math.floor(dialog.shown);
+          dialog.shown = Math.min(line.length, dialog.shown + dt * 30);
+          const now = Math.floor(dialog.shown);
+          if (now !== before) {
+            dialogText.textContent = line.slice(0, now);
+            // 두 글자마다 '뽀록' 하는 말소리 (주민마다 목소리 높이가 다름)
+            if (now % 2 === 0 && line[now - 1] !== ' ' && line[now - 1] !== '\n') {
+              tone(420 * dialog.npc.voice * (0.9 + Math.random() * 0.3), 0, 0.05, 'square', 0.025);
+            }
+          }
+          // 힌트 대사가 나오기 시작하면 빛기둥 띄우기
+          if (dialog.index === dialog.hintLine && dialog.gem) {
+            showHintBeam(dialog.gem);
+            dialog.gem = null;
+          }
+        }
+        return;
+      }
+
+      // 대화 중이 아닐 때: 가까운 주민 머리 위에 '말 걸기' 표시
+      const npc = !finished && nearestNpc();
+      if (npc) {
+        const v = npc.root.position.clone();
+        v.y += npc.human ? 3.0 : 2.5;
+        v.project(camera);
+        talkHint.style.left = `${(v.x + 1) / 2 * window.innerWidth}px`;
+        talkHint.style.top = `${(1 - v.y) / 2 * window.innerHeight}px`;
+        talkHint.innerHTML = `${npc.name}<b>F</b>`;
+        talkHint.style.display = 'block';
+      } else {
+        talkHint.style.display = 'none';
+      }
+    }
+
+    window.addEventListener('keydown', e => {
+      if (talking) {
+        if (['KeyF', 'Enter', 'Space', 'KeyE'].includes(e.code)) { advanceTalk(); e.preventDefault(); }
+        return;
+      }
+      if (e.code === 'KeyF' && !finished) {
+        const npc = nearestNpc();
+        if (npc) startTalk(npc);
+      }
+    });
+    dialogEl.addEventListener('click', advanceTalk);
+
+    // ── 보석 애니메이션: 돌면서 위아래로 둥실둥실, 주우면 작아지며 위로 ──
+    function updateGems(time, dt) {
+      gems.forEach((g, i) => {
+        g.rotation.y = time * 1.5 + i;
+        if (!g.userData.collected) {
+          g.position.y = 1 + Math.sin(time * 2 + i) * 0.25;
+        } else if (g.userData.fade > 0) {
+          g.userData.fade -= dt * 3;
+          g.rotation.y = time * 12;           // 빠르게 돌면서
+          g.position.y += dt * 4;             // 위로 솟아오르고
+          g.scale.setScalar(Math.max(0.01, g.userData.fade)); // 작아짐
+          if (g.userData.fade <= 0) g.visible = false;
+        }
+      });
+    }
+
+    // ═════════════ 숲의 종족 캐릭터 (실사 3D 모델) ═════════════
+    // three.js 공식 예제의 무료 사람 모델(Xbot.glb, 서 있기 · 걷기 · 달리기 동작 포함)을 불러와
+    // 푸른 피부 + 은은하게 빛나는 무늬 + 크고 늘씬한 몸으로 꾸밈.
+    // 불러오기에 실패하면(인터넷 끊김 등) 기존 귀여운 캐릭터가 그대로 남음
+    const MODEL_BASES = [
+      'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/models/gltf/',
+      'https://threejs.org/examples/models/gltf/',
+    ];
+    const gltfLoader = new GLTFLoader();
+    async function loadModel(file) {
+      for (const base of MODEL_BASES) {
+        try { return await gltfLoader.loadAsync(base + file); }
+        catch (e) { console.warn('모델 불러오기 실패:', base + file, e); }
+      }
+      throw new Error(file + ' 를 불러오지 못했어요');
+    }
+
+    // 생김새: 피부색 · 빛나는 무늬 색 · 키 · 몸 두께 · 긴 머리
+    const LOOKS = {
+      player:            { skin: 0x3f7fd0, glow: 0x35e0ff, height: 2.5,  slim: 0.95 },
+      '경비대장 강도윤':  { skin: 0x2c5fae, glow: 0x7dffb0, height: 2.6,  slim: 1.0 },
+      '작곡가 한서아':    { skin: 0x5a9be8, glow: 0xd36bff, height: 2.35, slim: 0.86, hair: 0x15101e },
+      '카페 사장 윤하린': { skin: 0x4a8ad8, glow: 0xffb347, height: 2.3,  slim: 0.86, hair: 0x2a1a12 },
+    };
+
+    // 긴 머리: 머리 뼈에 붙여서 고개를 돌리면 같이 움직임 (뼈 단위가 cm라서 크기도 cm 기준)
+    function addLongHair(model, color) {
+      let head = null;
+      model.traverse(o => { if (o.isBone && /Head$/.test(o.name)) head = o; });
+      if (!head) return;
+      const mat = soft(color, { roughness: 0.6 });
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(11.5, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), mat);
+      cap.position.set(0, 9, -1.5);
+      cap.rotation.x = -0.35;
+      head.add(cap);
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(4.2, 34, 6, 10), mat);
+      tail.position.set(0, -12, -10);
+      tail.rotation.x = 0.12;
+      head.add(tail);
+      shadowAll(cap); shadowAll(tail);
+    }
+
+    // 모델 하나를 복제해 색을 입히고, 키를 맞추고, 발이 땅에 닿게 세운 뒤 동작 재생기(mixer)를 붙임
+    function makeHuman(source, clips, look) {
+      const model = SkeletonUtils.clone(source);
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        o.frustumCulled = false;  // 움직이는 동안 화면 가장자리에서 사라지지 않게
+        o.material = o.material.clone();
+        if (/Joints/i.test(o.material.name)) {
+          // 관절 · 무늬: 스스로 빛나는 생물발광
+          o.material.color.set(0x0b1f2a);
+          o.material.emissive.set(look.glow);
+          o.material.emissiveIntensity = 1.8;
+        } else {
+          o.material.color.set(look.skin);
+          o.material.roughness = 0.5;
+          o.material.emissive.set(look.skin);
+          o.material.emissiveIntensity = 0.12;
+        }
+      });
+      if (look.hair) addLongHair(model, look.hair);
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const h = box.max.y - box.min.y;
+      const k = h > 0.5 && h < 5 ? look.height / h : look.height / 1.8;
+      model.scale.multiplyScalar(k);
+      model.scale.x *= look.slim;
+      model.scale.z *= look.slim;
+      model.updateMatrixWorld(true);
+      const minY = new THREE.Box3().setFromObject(model).min.y;
+      if (Number.isFinite(minY)) model.position.y = -minY;
+
+      const holder = new THREE.Group();
+      holder.rotation.y = Math.PI;  // 이 모델은 +Z 를 보고 있고, 게임 속 '앞'은 -Z
+      holder.add(model);
+
+      // 몸 주변을 은은하게 밝히는 빛 (밀림 그늘에서도 잘 보이게)
+      const aura = new THREE.PointLight(look.glow, 2.2, 4.5);
+      aura.position.y = 1.4;
+      holder.add(aura);
+
+      const mixer = new THREE.AnimationMixer(model);
+      const actions = {};
+      clips.forEach(c => { actions[c.name] = mixer.clipAction(c); });
+      actions.Idle.play();
+      return { holder, mixer, actions, current: 'Idle' };
+    }
+
+    // 동작 바꾸기(부드럽게 섞기) + 재생
+    function animateHuman(h, name, timeScale, dt) {
+      if (!h.actions[name]) name = 'Idle';
+      const next = h.actions[name];
+      if (h.current !== name) {
+        next.reset().play();
+        h.actions[h.current].crossFadeTo(next, 0.25, false);
+        h.current = name;
+      }
+      next.timeScale = timeScale;
+      h.mixer.update(dt);
+    }
+
+    (async () => {
+      try {
+        const bot = await loadModel('Xbot.glb');
+        // 동작 이름 맞추기: idle → Idle, walk → Walk, run → Run
+        const NAMES = { idle: 'Idle', walk: 'Walk', run: 'Run' };
+        const clips = bot.animations
+          .filter(c => NAMES[c.name])
+          .map(c => { const k = c.clone(); k.name = NAMES[c.name]; return k; });
+
+        // 플레이어
+        const ph = makeHuman(bot.scene, clips, LOOKS.player);
+        ph.holder.visible = playerVisual.visible;
+        body.removeFromParent();
+        player.add(ph.holder);
+        player.userData.human = ph;
+        playerVisual = ph.holder;
+
+        // 주민
+        for (const npc of npcs) {
+          const look = LOOKS[npc.name];
+          if (!look) continue;
+          const nh = makeHuman(bot.scene, clips, look);
+          npc.parts.body.removeFromParent();
+          npc.root.add(nh.holder);
+          npc.human = nh;
+        }
+      } catch (e) {
+        console.warn('3D 모델을 불러오지 못해서 기존 캐릭터로 진행해요.', e);
+      }
+    })();
+
+    // ── 반복 그리기 ────────────────────────
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05); // 탭 전환 후 큰 점프 방지
+      const time = clock.elapsedTime;
+      updatePlayer(dt);
+      checkPickups();
+      updateGems(time, dt);
+      updateSparkles(dt);
+      updatePoops(time, dt);
+      updateNpcs(time, dt);
+      updateDialog(dt);
+      updateHintBeams(dt);
+      updateJungle(time);
+      updateWater(time, dt);
+      updateCamera(dt);
+      composer.render();
+    }
+    animate();
+  </script>
+</body>
+</html>

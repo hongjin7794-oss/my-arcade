@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>자기소개 | 홍길동 포트폴리오</title>
+  <link rel="stylesheet" href="../site.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { line-height: 1.7; word-break: keep-all; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 150px 24px 96px; }
+
+    /* 상단 소개 */
+    header { text-align: center; margin-bottom: 96px; }
+    .avatar {
+      width: 88px; height: 88px; margin: 0 auto 24px;
+      border-radius: 26px; background: var(--grad);
+      display: grid; place-items: center; font-size: 2.6rem;
+      box-shadow: 0 20px 50px -12px rgba(139, 92, 246, .6);
+    }
+    .name {
+      display: inline-block; font-size: .85rem; color: var(--muted);
+      padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass);
+      margin-bottom: 20px;
+    }
+    .tagline {
+      font-size: clamp(2rem, 5.5vw, 3.4rem); font-weight: 800;
+      line-height: 1.2; letter-spacing: -.04em;
+    }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--c2); margin-bottom: 10px;
+    }
+    .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--grad); border-radius: 2px; }
+    h2 { font-size: clamp(1.6rem, 3.5vw, 2.1rem); letter-spacing: -.03em; margin-bottom: 28px; }
+
+    /* 관심 분야 */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; margin-bottom: 96px; }
+    .card {
+      padding: 28px 24px; border-radius: 22px;
+      background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid var(--line);
+      transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .35s, box-shadow .35s;
+    }
+    .card:hover {
+      transform: translateY(-6px); border-color: var(--line-strong);
+      box-shadow: 0 24px 60px -20px rgba(139, 92, 246, .5);
+    }
+    .card .icon {
+      width: 48px; height: 48px; border-radius: 14px; margin-bottom: 18px;
+      display: grid; place-items: center; font-size: 1.5rem;
+      background: rgba(255,255,255,.06); border: 1px solid var(--line);
+    }
+    .card h3 { font-size: 1.15rem; letter-spacing: -.02em; margin-bottom: 6px; }
+    .card p { font-size: .93rem; color: var(--muted); }
+
+    /* 연락처 */
+    .contact {
+      padding: 40px 36px; border-radius: 28px;
+      background: linear-gradient(140deg, rgba(139,92,246,.18), rgba(34,211,238,.08));
+      border: 1px solid var(--line-strong);
+    }
+    .contact h2 { margin-bottom: 8px; }
+    .contact p.lead { color: var(--muted); margin-bottom: 24px; }
+    .contact ul { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+    .contact a {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 999px;
+      background: rgba(10, 11, 16, .5); border: 1px solid var(--line-strong);
+      font-size: .93rem; font-weight: 500;
+      transition: background .2s, color .2s, transform .2s;
+    }
+    .contact a:hover { background: var(--text); color: var(--bg); transform: translateY(-2px); }
+  </style>
+</head>
+<body class="site-bg">
+  <nav class="site-nav">
+    <a class="logo" href="../index.html#about"><span class="logo-mark">홍</span><span class="logo-text">홍길동</span></a>
+    <ul>
+      <li><a href="../index.html#about">소개</a></li>
+      <li><a class="active" href="../index.html#works">작품</a></li>
+      <li><a href="../index.html#guestbook">방명록</a></li>
+      <li><a href="../게임2_3D/카드뉴스.html">카드뉴스</a></li>
+    </ul>
+  </nav>
+
+  <div class="wrap">
+    <header>
+      <div class="avatar" aria-hidden="true">☕</div>
+      <p class="name">홍길동 · 직장인 7년차</p>
+      <p class="tagline">코드는 몰라도 괜찮아요,<br><span class="grad-text">반복 업무를 AI에게 맡기는 법</span>을<br>배우고 있습니다.</p>
+    </header>
+
+    <section>
+      <div class="eyebrow">Interests</div>
+      <h2>관심 분야</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="icon">📋</div>
+          <h3>업무 자동화</h3>
+          <p>보고서 정리, 메일 분류, 엑셀 취합처럼 매일 반복되는 일을 AI로 줄여보고 있어요.</p>
+        </article>
+        <article class="card">
+          <div class="icon">💬</div>
+          <h3>프롬프트 활용</h3>
+          <p>원하는 결과를 정확히 얻기 위한 질문법과 지시문 작성법을 연습하고 있어요.</p>
+        </article>
+        <article class="card">
+          <div class="icon">🔗</div>
+          <h3>노코드 도구 연결</h3>
+          <p>캘린더·메일·스프레드시트를 AI와 연결해 작은 워크플로를 직접 만들어 봅니다.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="contact">
+      <div class="eyebrow">Contact</div>
+      <h2>연락처</h2>
+      <p class="lead">같이 공부하거나 경험을 나누고 싶은 분은 편하게 연락 주세요.</p>
+      <ul>
+        <li><a href="mailto:hello@example.com">✉️ hello@example.com</a></li>
+        <li><a href="https://blog.example.com" target="_blank" rel="noopener">📝 학습 블로그</a></li>
+        <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener">💼 LinkedIn</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div><span>© 2026 홍길동</span><span>오늘도 한 걸음씩 · Made with Claude Code</span></div>
+  </footer>
+</body>
+</html>
