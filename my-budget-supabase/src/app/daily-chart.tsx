@@ -38,7 +38,8 @@ export default function DailyChart({
   loading = false,
 }: {
   items: Transaction[];
-  month: string;
+  /** "2026-12" 형식. 서버에서 미리 그릴 때는 아직 몰라서 null (31일짜리 빈 틀로 그림) */
+  month: string | null;
   loading?: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -54,8 +55,11 @@ export default function DailyChart({
   const PLOT_W = W - PAD.left - PAD.right;
 
   const days = useMemo<Day[]>(() => {
-    const [y, m] = month.split("-").map(Number);
-    const last = new Date(y, m, 0).getDate();
+    let last = 31;
+    if (month) {
+      const [y, m] = month.split("-").map(Number);
+      last = new Date(y, m, 0).getDate();
+    }
     const totals = Array.from({ length: last }, (_, i) => ({
       day: i + 1,
       income: 0,
@@ -94,8 +98,8 @@ export default function DailyChart({
   const yOf = (v: number) => PAD.top + PLOT_H - (v / top) * PLOT_H;
   const base = PAD.top + PLOT_H;
 
-  const [, mm] = month.split("-");
-  const mon = Number(mm);
+  const mon = month ? Number(month.slice(5, 7)) : null;
+  const monLabel = mon ? `${mon}월` : "이번 달";
   const active = hover !== null ? days[hover] : null;
   const peakSeries = peak ? SERIES.find((s) => s.key === peak.key)! : null;
 
@@ -110,11 +114,11 @@ export default function DailyChart({
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold">{mon}월 전체 내역 추이</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-base font-semibold">{monLabel} 수입·지출 흐름</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
             {loading
               ? "불러오는 중…"
               : peak && peakSeries
@@ -143,7 +147,7 @@ export default function DailyChart({
           height={H}
           className="block w-full"
           role="img"
-          aria-label={`${mon}월 일별 수입·지출 꺾은선 그래프${
+          aria-label={`${monLabel} 일별 수입·지출 꺾은선 그래프${
             peak && peakSeries ? `, 제일 큰 금액 ${peak.i + 1}일 ${peakSeries.label} ${won.format(peak.value)}` : ""
           }`}
         >
