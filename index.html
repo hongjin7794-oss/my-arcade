@@ -135,17 +135,43 @@
       background: var(--grad); box-shadow: 0 0 18px rgba(34,211,238,.6);
     }
 
-    /* 썸네일 2: 숲속 마을 3D */
-    .t-forest { background: linear-gradient(180deg, #6ec8ff 0%, #b9e7ff 55%, #7fcf73 55%, #4fae5e 100%); }
-    .t-forest .sun { position: absolute; top: 20px; right: 30px; width: 36px; height: 36px; border-radius: 50%; background: #fff6b0; box-shadow: 0 0 30px 8px rgba(255,246,176,.7); }
+    /* 썸네일 2: 숲속 마을 3D (빛나는 밤 숲) */
+    .t-forest { background: linear-gradient(180deg, #040b12 0%, #0a1c2a 52%, #0f2a1c 58%, #081710 100%); }
+    /* 별 */
+    .t-forest .stars { position: absolute; inset: 0 0 50% 0; opacity: .8;
+      background-image:
+        radial-gradient(1px 1px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 30% 8%, #cfe6ff, transparent),
+        radial-gradient(1.5px 1.5px at 48% 28%, #fff, transparent), radial-gradient(1px 1px at 64% 12%, #cfe6ff, transparent),
+        radial-gradient(1px 1px at 90% 34%, #fff, transparent), radial-gradient(1.5px 1.5px at 22% 40%, #cfe6ff, transparent); }
+    /* 푸른 달 */
+    .t-forest .moon { position: absolute; top: 18px; right: 28px; width: 30px; height: 30px; border-radius: 50%;
+      background: radial-gradient(circle at 38% 38%, #f4f9ff, #bcd6ff 70%); box-shadow: 0 0 26px 8px rgba(156,194,255,.45); }
+    /* 나무: 어두운 실루엣 + 잎 끝의 은은한 빛 */
     .t-forest .tree { position: absolute; bottom: 70px; width: 0; height: 0;
-      border-left: 22px solid transparent; border-right: 22px solid transparent; border-bottom: 58px solid #2f8a4e; }
-    .t-forest .tree::after { content: ""; position: absolute; left: -4px; top: 58px; width: 8px; height: 14px; background: #7a4e30; }
-    .t-forest .house { position: absolute; bottom: 62px; left: 43%; width: 66px; height: 46px; background: #ffe7c2; border-radius: 3px; }
-    .t-forest .house::before { content: ""; position: absolute; left: -8px; top: -34px;
-      border-left: 41px solid transparent; border-right: 41px solid transparent; border-bottom: 34px solid #e2654f; }
-    .t-forest .house::after { content: ""; position: absolute; left: 26px; bottom: 0; width: 14px; height: 22px; background: #a0673f; border-radius: 3px 3px 0 0; }
-    .t-forest .gem { position: absolute; width: 14px; height: 14px; transform: rotate(45deg); box-shadow: 0 0 14px 3px rgba(255,255,255,.8); }
+      border-left: 22px solid transparent; border-right: 22px solid transparent; border-bottom: 58px solid #0d3324;
+      filter: drop-shadow(0 0 6px rgba(46,240,190,.35)); }
+    .t-forest .tree::after { content: ""; position: absolute; left: -4px; top: 58px; width: 8px; height: 14px; background: #2a1d16; }
+    /* 오두막: 초가지붕 + 따뜻한 창문 불빛 */
+    .t-forest .house { position: absolute; bottom: 62px; left: 43%; width: 66px; height: 42px; background: #3a2a1f; border-radius: 4px; }
+    .t-forest .house::before { content: ""; position: absolute; left: -8px; top: -32px;
+      border-left: 41px solid transparent; border-right: 41px solid transparent; border-bottom: 32px solid #5a4630; }
+    .t-forest .house::after { content: ""; position: absolute; left: 25px; top: 12px; width: 16px; height: 14px; border-radius: 3px;
+      background: #ffc76a; box-shadow: 0 0 14px 4px rgba(255,190,90,.55); }
+    /* 폭포 */
+    .t-forest .fall { position: absolute; left: 4px; top: 60px; bottom: 40px; width: 22px; border-radius: 3px;
+      background:
+        repeating-linear-gradient(90deg, rgba(200,240,255,.55) 0 2px, transparent 2px 5px),
+        linear-gradient(180deg, rgba(110,190,240,.25), rgba(140,215,255,.7));
+      box-shadow: 0 0 16px rgba(120,200,255,.45); }
+    .t-forest .fall::after { content: ""; position: absolute; left: -8px; right: -10px; bottom: -6px; height: 10px; border-radius: 50%;
+      background: rgba(170,230,255,.55); filter: blur(3px); }
+    /* 빛나는 식물 · 반딧불 */
+    .t-forest .glow { position: absolute; border-radius: 50%; }
+    .t-forest .plant { width: 10px; height: 10px; background: #3cf5d0; box-shadow: 0 0 10px 3px rgba(60,245,208,.6); }
+    .t-forest .plant.m { background: #ff6fe0; box-shadow: 0 0 10px 3px rgba(255,111,224,.55); }
+    .t-forest .fly { width: 4px; height: 4px; background: #e9ff8a; box-shadow: 0 0 8px 3px rgba(233,255,138,.7); animation: tFly 3s ease-in-out infinite alternate; }
+    @keyframes tFly { to { transform: translate(6px, -8px); opacity: .4; } }
+    .t-forest .gem { position: absolute; width: 14px; height: 14px; transform: rotate(45deg); box-shadow: 0 0 16px 4px rgba(255,255,255,.7); }
 
     /* 썸네일 3: 자기소개 */
     .t-intro { background: radial-gradient(circle at 30% 20%, #3b2a6b, #14121f 70%); display: grid; place-items: center; }
@@ -370,11 +396,21 @@
             <div class="thumb t-forest" aria-hidden="true">
               <span class="num">02</span>
               <div class="scene">
-                <div class="sun"></div>
-                <div class="tree" style="left:7%"></div>
-                <div class="tree" style="left:22%; transform:scale(.8); transform-origin:bottom"></div>
+                <div class="stars"></div>
+                <div class="moon"></div>
+                <div class="fall"></div>
+                <div class="tree" style="left:10%"></div>
+                <div class="tree" style="left:24%; transform:scale(.8); transform-origin:bottom"></div>
                 <div class="house"></div>
                 <div class="tree" style="right:9%"></div>
+                <div class="glow plant" style="left:16%; bottom:56px"></div>
+                <div class="glow plant m" style="left:39%; bottom:50px"></div>
+                <div class="glow plant" style="right:24%; bottom:58px"></div>
+                <div class="glow plant m" style="right:6%; bottom:46px"></div>
+                <div class="glow fly" style="left:34%; top:70px"></div>
+                <div class="glow fly" style="left:58%; top:54px; animation-delay:-1s"></div>
+                <div class="glow fly" style="right:18%; top:84px; animation-delay:-2s"></div>
+                <div class="glow fly" style="left:20%; top:96px; animation-delay:-1.5s"></div>
                 <div class="gem" style="left:28%; bottom:30px; background:#7fd1ff"></div>
                 <div class="gem" style="left:68%; bottom:38px; background:#ff9ecb"></div>
                 <div class="gem" style="left:84%; bottom:20px; background:#d9ff8a"></div>
@@ -383,7 +419,7 @@
             <div class="card-body">
               <span class="kind">3D GAME</span>
               <h3>숲속 마을 – 보석 모으기</h3>
-              <p>나무와 집, 우물이 있는 숲속 마을을 3인칭 시점으로 돌아다니며 곳곳에 숨은 보석을 모두 모으는 3D 게임.</p>
+              <p>숲 전체가 빛나는 밤, 폭포와 오두막이 있는 숲속 마을을 3인칭 시점으로 돌아다니며 곳곳에 숨은 보석을 모두 모으는 3D 게임.</p>
               <div class="chips"><span>Three.js</span><span>3인칭 카메라</span><span>수집</span></div>
               <div class="go">플레이하기 <span class="arrow">→</span></div>
             </div>
