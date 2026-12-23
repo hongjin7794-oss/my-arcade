@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 body {
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  /* 굴림체는 Windows 기본 글꼴. 없는 기기(Mac·휴대폰)에서는 뒤의 글꼴로 대신 보인다. */
+  font-family: "GulimChe", "굴림체", "Gulim", "굴림", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 @layer components {
