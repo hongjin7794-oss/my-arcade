@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase, type Transaction, type TxType } from "@/lib/supabase";
+import DailyExpenseChart from "./daily-chart";
 
 const won = new Intl.NumberFormat("ko-KR", { style: "currency", currency: "KRW" });
 
@@ -128,6 +129,8 @@ export default function Budget() {
         <label className="flex items-center gap-2 text-sm">
           <span className="text-slate-500">조회 월</span>
           <input
+            id="month"
+            name="month"
             type="month"
             value={month}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
@@ -137,7 +140,7 @@ export default function Budget() {
       </header>
 
       {/* 월별 요약 */}
-      <section aria-label="월별 요약" className="grid grid-cols-3 gap-3">
+      <section aria-label="월별 요약" className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
         <SummaryCard label="수입" value={summary.income} className="text-blue-600" />
         <SummaryCard label="지출" value={summary.expense} className="text-rose-600" />
         <SummaryCard
@@ -146,6 +149,8 @@ export default function Budget() {
           className={summary.balance >= 0 ? "text-emerald-600" : "text-rose-600"}
         />
       </section>
+
+      {!loading && <DailyExpenseChart items={items} month={month} />}
 
       {summary.categories.length > 0 && (
         <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -197,6 +202,8 @@ export default function Budget() {
           </div>
           <Field label="금액 (₩)">
             <input
+              id="amount"
+              name="amount"
               inputMode="numeric"
               placeholder="예: 12,000"
               value={amount}
@@ -209,17 +216,17 @@ export default function Budget() {
             />
           </Field>
           <Field label="날짜">
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input" required />
+            <input id="date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input" required />
           </Field>
           <Field label="분류">
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="input">
+            <select id="category" name="category" value={category} onChange={(e) => setCategory(e.target.value)} className="input">
               {CATEGORIES[type].map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
           </Field>
           <Field label="메모">
-            <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="선택" className="input" maxLength={100} />
+            <input id="memo" name="memo" value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="선택" className="input" maxLength={100} />
           </Field>
           <button
             type="submit"
@@ -282,9 +289,12 @@ export default function Budget() {
 
 function SummaryCard({ label, value, className }: { label: string; value: number; className: string }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm">
+    // 모바일: 한 줄에 이름 ↔ 금액, sm 이상: 세 칸 카드
+    <div className="flex min-w-0 items-baseline justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm sm:block sm:p-4">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className={`mt-1 text-lg font-bold tabular-nums sm:text-xl ${className}`}>{won.format(value)}</p>
+      <p className={`min-w-0 break-all text-lg font-bold tabular-nums sm:mt-1 sm:text-xl ${className}`}>
+        {won.format(value)}
+      </p>
     </div>
   );
 }
