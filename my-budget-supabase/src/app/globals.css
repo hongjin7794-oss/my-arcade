@@ -10,16 +10,15 @@ body {
 
 /* 검은 계열 배경: 거의 검정에 위쪽 가운데만 은은한 남색 빛.
    html 색은 내용이 길어 그라데이션 아래로 스크롤해도 같은 검정이 이어지게 하는 바탕 */
+/* 배경은 html(화면 바탕)에 칠한다. 그래야 달러 눈(z-index:-1)이 바탕 위·내용 아래에 그려진다 */
 html {
-  background: #07080c;
-  scrollbar-color: #334155 #07080c; /* 스크롤바도 어둡게 (흰 카드 안 입력칸은 밝은 그대로) */
-}
-body {
   background:
     radial-gradient(900px 480px at 50% -120px, rgb(99 102 241 / 0.22), transparent 70%),
     radial-gradient(700px 420px at 100% 20%, rgb(16 185 129 / 0.07), transparent 70%),
-    linear-gradient(180deg, #0d0f15 0%, #07080c 900px);
-  background-repeat: no-repeat;
+    linear-gradient(180deg, #0d0f15 0%, #07080c 900px) no-repeat,
+    #07080c;
+  scrollbar-color: #334155 #07080c; /* 스크롤바도 어둡게 (흰 카드 안 입력칸은 밝은 그대로) */
+  -webkit-tap-highlight-color: transparent; /* 휴대폰에서 누를 때 회색 번쩍임 없애기 */
 }
 
 /* 💵 달러 눈: DOM 없이 SVG 배경 그림 두 겹을 아래로 움직인다. 클릭을 막지 않고, 카드 뒤로만 지나간다.
@@ -30,7 +29,7 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1; /* 바탕 위, 모든 내용 아래 */
 }
 
 body::before {
@@ -67,16 +66,14 @@ body::after {
   body::after { animation: none; }
 }
 
-/* 내용(카드)은 달러 눈 위에 */
-main { position: relative; z-index: 1; }
-
 @layer components {
   /* 카드: 흰 바탕 + 아주 옅은 테두리 */
   .card {
     @apply rounded-2xl border border-slate-200/80 bg-white;
   }
   .input {
-    @apply h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-[15px] text-slate-900 outline-none transition
+    /* 휴대폰은 16px: 그보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대해 버림 */
+    @apply h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-base text-slate-900 sm:h-11 sm:text-[15px] outline-none transition
       placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10;
   }
 }

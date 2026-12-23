@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase, type Transaction, type TxType } from "@/lib/supabase";
 import DailyExpenseChart from "./daily-chart";
 
@@ -93,6 +93,38 @@ export default function Budget() {
     return { income, expense, balance: income - expense, categories };
   }, [items]);
 
+  // 휴대폰에서는 입력 폼을 아래에서 올라오는 시트로 연다 (넓은 화면에서는 늘 보임)
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  function openSheet() {
+    setSheetOpen(true);
+  }
+  function closeSheet() {
+    setSheetOpen(false);
+    fabRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    // 시트가 화면에 나타난 뒤 바로 금액을 입력할 수 있게 (휴대폰 키패드가 숫자로 뜸)
+    amountRef.current?.focus({ preventScroll: true });
+    // 시트가 열려 있는 동안 뒤 화면이 스크롤되지 않게, Esc로 닫기
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setSheetOpen(false);
+      fabRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [sheetOpen]);
+
   function changeType(t: TxType) {
     setType(t);
     setCategory(CATEGORIES[t][0]);
@@ -121,6 +153,7 @@ export default function Budget() {
     }
     setAmount("");
     setMemo("");
+    if (sheetOpen) closeSheet();
     if (date.slice(0, 7) !== month) setMonth(date.slice(0, 7));
     else setReloadKey((k) => k + 1);
   }
@@ -148,7 +181,8 @@ export default function Budget() {
   return (
     <div className="min-h-full">
       {/* 상단 바: 스크롤해도 위에 붙어 있음 */}
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0b0d13]/70 text-white backdrop-blur-md">
+      {/* pt: 홈 화면 앱으로 열었을 때 휴대폰 상태바(시계·배터리) 밑으로 비켜 감 */}
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0b0d13]/70 pt-[env(safe-area-inset-top)] text-white backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-sm font-bold text-white">
@@ -172,7 +206,7 @@ export default function Budget() {
               type="month"
               value={month ?? ""}
               onChange={(e) => e.target.value && setMonth(e.target.value)}
-              className="h-9 rounded-lg border border-white/10 bg-white/5 px-2.5 text-sm font-medium tabular-nums text-white outline-none [color-scheme:dark] hover:bg-white/10 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20"
+              className="h-10 rounded-lg border border-white/10 bg-white/5 px-2.5 text-base font-medium sm:h-9 sm:text-sm tabular-nums text-white outline-none [color-scheme:dark] hover:bg-white/10 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/20"
             />
             <IconButton label="다음 달" disabled={!month} onClick={() => month && setMonth(shiftMonth(month, 1))}>
               <path d="M9 18l6-6-6-6" />
@@ -181,9 +215,16 @@ export default function Budget() {
         </div>
       </header>
 
-      {/* 모바일: 한 줄로 요약 → 입력 → 그래프 → 분류 → 내역 (order)
-          넓은 화면: 왼쪽(요약·그래프·내역) + 오른쪽(입력·분류) 두 칸 */}
-      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:py-8">
+      {/* 휴대폰: 한 줄로 요약 → 그래프 → 분류 → 내역 (입력은 ＋ 버튼으로 여는 아래 시트)
+          넓은 화면: 왼쪽(요약·그래프·내역) + 오른쪽(입력·분류) 두 칸
+          아래 여백: 휴대폰에서 ＋ 버튼이 마지막 내역을 가리지 않게 */}
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6 lg:py-8">
+        {/* 불러오기·삭제 실패 알림 (휴대폰에서 시트가 닫혀 있을 때) */}
+        {error && !sheetOpen && (
+          <p role="alert" className="order-0 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 lg:hidden">
+            {error}
+          </p>
+        )}
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           {/* 월별 요약 */}
           <section aria-label="월별 요약" className="card order-1 p-5 sm:p-6">
@@ -250,7 +291,7 @@ export default function Budget() {
                           </span>
                           <button
                             onClick={() => remove(t)}
-                            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-300 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:text-rose-600"
+                            className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-300 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:text-rose-600"
                             aria-label={`${t.category} ${won.format(t.amount)} 삭제`}
                             title="삭제"
                           >
@@ -269,9 +310,37 @@ export default function Budget() {
         </div>
 
         <aside className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
-          {/* 입력 폼 */}
-          <section className="card order-2 p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-semibold">내역 추가</h2>
+          {/* 입력 폼
+              휴대폰: 화면 아래에 숨어 있다가 ＋ 버튼을 누르면 올라오는 시트
+              넓은 화면(lg): 오른쪽 칸에 늘 보이는 카드 */}
+          <section
+            role={sheetOpen ? "dialog" : undefined}
+            aria-modal={sheetOpen || undefined}
+            aria-labelledby="add-title"
+            className={`card fixed inset-x-0 bottom-0 z-40 max-h-[90dvh] overflow-y-auto rounded-t-3xl rounded-b-none border-0 px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl transition-[translate,visibility] ease-out lg:visible lg:static lg:z-auto lg:max-h-none lg:translate-y-0 lg:overflow-visible lg:rounded-2xl lg:border lg:p-6 lg:shadow-none lg:transition-none ${
+              // 열 때: 바로 보이게(그래야 금액 칸에 바로 포커스가 감) / 닫을 때: 내려가는 0.3초 뒤에 숨김
+              sheetOpen
+                ? "visible translate-y-0 [transition-duration:300ms,0s]"
+                : "invisible translate-y-full [transition-duration:300ms,0s] [transition-delay:0s,300ms]"
+            }`}
+          >
+            {/* 시트 손잡이 (휴대폰만) */}
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 lg:hidden" aria-hidden />
+            <div className="mb-4 flex items-center justify-between">
+              <h2 id="add-title" className="text-lg font-semibold lg:text-base">
+                내역 추가
+              </h2>
+              <button
+                type="button"
+                onClick={closeSheet}
+                aria-label="닫기"
+                className="-mr-2 grid h-10 w-10 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M18 6L6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
             <form onSubmit={submit} className="space-y-3.5">
               {/* 지출/수입 전환 (세그먼트) */}
               <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="종류">
@@ -281,7 +350,7 @@ export default function Budget() {
                     type="button"
                     onClick={() => changeType(t)}
                     aria-pressed={type === t}
-                    className={`h-9 rounded-lg text-sm font-semibold transition ${
+                    className={`h-10 rounded-lg text-[15px] font-semibold transition sm:h-9 sm:text-sm ${
                       type === t
                         ? `bg-white shadow-sm ${t === "income" ? "text-blue-600" : "text-rose-600"}`
                         : "text-slate-500 hover:text-slate-700"
@@ -294,9 +363,11 @@ export default function Budget() {
               <Field label="금액">
                 <div className="relative">
                   <input
+                    ref={amountRef}
                     id="amount"
                     name="amount"
                     inputMode="numeric"
+                    enterKeyHint="done"
                     placeholder="0"
                     value={amount}
                     onChange={(e) => {
@@ -332,7 +403,7 @@ export default function Budget() {
               <button
                 type="submit"
                 disabled={saving}
-                className="h-11 w-full rounded-xl bg-indigo-600 text-[15px] font-semibold text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:opacity-50"
+                className="h-12 w-full rounded-xl bg-indigo-600 text-base font-semibold sm:h-11 sm:text-[15px] text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 disabled:opacity-50"
               >
                 {saving ? "저장 중…" : "추가하기"}
               </button>
@@ -368,6 +439,29 @@ export default function Budget() {
           )}
         </aside>
       </main>
+
+      {/* 휴대폰: 시트 뒤 어두운 막 (누르면 닫힘) */}
+      <div
+        aria-hidden
+        onClick={closeSheet}
+        className={`fixed inset-0 z-30 bg-black/50 transition-opacity duration-300 lg:hidden ${
+          sheetOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      {/* 휴대폰: 오른쪽 아래 ＋ 버튼 (엄지가 닿는 자리, 홈 바와 겹치지 않게 safe-area만큼 띄움) */}
+      <button
+        ref={fabRef}
+        type="button"
+        onClick={openSheet}
+        aria-label="내역 추가"
+        aria-expanded={sheetOpen}
+        className="fixed right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-20 grid h-14 w-14 place-items-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-950/50 transition active:scale-95 lg:hidden"
+      >
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
     </div>
   );
 }
