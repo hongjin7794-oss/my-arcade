@@ -32,7 +32,15 @@ function niceTicks(max: number, count = 4) {
 
 type Day = { day: number; income: number; expense: number; incomeCount: number; expenseCount: number };
 
-export default function DailyChart({ items, month }: { items: Transaction[]; month: string }) {
+export default function DailyChart({
+  items,
+  month,
+  loading = false,
+}: {
+  items: Transaction[];
+  month: string;
+  loading?: boolean;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(640);
@@ -107,9 +115,11 @@ export default function DailyChart({ items, month }: { items: Transaction[]; mon
         <div>
           <h2 className="font-semibold">{mon}월 전체 내역 추이</h2>
           <p className="text-sm text-slate-500">
-            {peak && peakSeries
-              ? `제일 큰 금액: ${peak.i + 1}일 ${peakSeries.label} ${won.format(peak.value)}`
-              : "이번 달 내역이 아직 없어요."}
+            {loading
+              ? "불러오는 중…"
+              : peak && peakSeries
+                ? `제일 큰 금액: ${peak.i + 1}일 ${peakSeries.label} ${won.format(peak.value)}`
+                : "이번 달 내역이 아직 없어요."}
           </p>
         </div>
         {/* 범례: 선 모양 견본 + 이름 */}

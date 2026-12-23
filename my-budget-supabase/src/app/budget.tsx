@@ -153,33 +153,8 @@ export default function Budget() {
         />
       </section>
 
-      {!loading && <DailyExpenseChart items={items} month={month} />}
-
-      {summary.categories.length > 0 && (
-        <section className="rounded-2xl bg-white p-5 shadow-sm">
-          <h2 className="mb-3 font-semibold">
-            {y}년 {Number(m)}월 지출 분류
-          </h2>
-          <ul className="space-y-2">
-            {summary.categories.map(([name, sum]) => {
-              const pct = summary.expense ? (sum / summary.expense) * 100 : 0;
-              return (
-                <li key={name} className="text-sm">
-                  <div className="flex justify-between">
-                    <span>{name}</span>
-                    <span className="tabular-nums">
-                      {won.format(sum)} <span className="text-slate-400">({pct.toFixed(0)}%)</span>
-                    </span>
-                  </div>
-                  <div className="mt-1 h-2 rounded-full bg-slate-100">
-                    <div className="h-2 rounded-full bg-rose-400" style={{ width: `${pct}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      {/* 그래프는 불러오는 동안에도 같은 크기로 자리를 잡아 둔다 (화면 밀림 방지) */}
+      <DailyExpenseChart items={loading ? [] : items} month={month} loading={loading} />
 
       {/* 입력 폼 */}
       <section className="rounded-2xl bg-white p-5 shadow-sm">
@@ -240,6 +215,33 @@ export default function Budget() {
           </button>
         </form>
       </section>
+
+      {/* 지출 분류는 항목 수에 따라 높이가 달라서, 입력 폼 아래에 둬 위쪽 화면을 밀지 않게 한다 */}
+      {summary.categories.length > 0 && (
+        <section className="rounded-2xl bg-white p-5 shadow-sm">
+          <h2 className="mb-3 font-semibold">
+            {y}년 {Number(m)}월 지출 분류
+          </h2>
+          <ul className="space-y-2">
+            {summary.categories.map(([name, sum]) => {
+              const pct = summary.expense ? (sum / summary.expense) * 100 : 0;
+              return (
+                <li key={name} className="text-sm">
+                  <div className="flex justify-between">
+                    <span>{name}</span>
+                    <span className="tabular-nums">
+                      {won.format(sum)} <span className="text-slate-400">({pct.toFixed(0)}%)</span>
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2 rounded-full bg-slate-100">
+                    <div className="h-2 rounded-full bg-rose-400" style={{ width: `${pct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {error && <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
