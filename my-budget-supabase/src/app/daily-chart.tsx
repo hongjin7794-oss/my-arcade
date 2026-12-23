@@ -30,90 +30,6 @@ function niceTicks(max: number, count = 4) {
   return ticks;
 }
 
-/**
- * 카드 뒤에 옅게 까는 '달러 지폐 느낌' 장식 그림.
- * 실제 지폐를 베끼지 않으려고 인물·인장·발행 기관 이름·일련번호는 넣지 않고,
- * 회녹색 지폐 색, 겹테두리, 양쪽 꽃무늬, 가운데 큰 '$', 'DOLLAR' 띠로만 분위기를 낸다.
- * 왼쪽 위는 카드 제목 자리라 비워 둔다.
- */
-function BillBackdrop() {
-  const ink = "#2f5d3a";
-  const paper = "#e3ebdc";
-  const rosette = (cx: number, cy: number, r: number) => (
-    <g>
-      {[r, r * 0.75, r * 0.5].map((rr) => (
-        <circle key={rr} cx={cx} cy={cy} r={rr} fill="none" stroke={ink} strokeWidth="0.6" />
-      ))}
-      {Array.from({ length: 12 }, (_, i) => (
-        <ellipse
-          key={i}
-          cx={cx}
-          cy={cy}
-          rx={r}
-          ry={r * 0.3}
-          fill="none"
-          stroke={ink}
-          strokeWidth="0.35"
-          transform={`rotate(${i * 15} ${cx} ${cy})`}
-        />
-      ))}
-    </g>
-  );
-  const corner = (x: number, y: number) => (
-    <g>
-      <circle cx={x} cy={y} r="11" fill={paper} stroke={ink} strokeWidth="0.8" />
-      <text x={x} y={y + 5} fontSize="14" fontWeight="700" fill={ink} textAnchor="middle">
-        $
-      </text>
-    </g>
-  );
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 320 136"
-      preserveAspectRatio="xMidYMid meet"
-      className="pointer-events-none absolute inset-3 -z-10 h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] opacity-20"
-    >
-      {/* 지폐 종이와 겹테두리 */}
-      <rect x="2" y="2" width="316" height="132" rx="4" fill="#d3dccb" stroke={ink} strokeWidth="2.5" />
-      <rect x="8" y="8" width="304" height="120" rx="3" fill="none" stroke={ink} strokeWidth="1" />
-      <rect
-        x="11"
-        y="11"
-        width="298"
-        height="114"
-        rx="2"
-        fill="none"
-        stroke={ink}
-        strokeWidth="0.5"
-        strokeDasharray="1.5 1.5"
-      />
-
-      {/* 양쪽 꽃무늬 */}
-      {rosette(62, 78, 30)}
-      {rosette(258, 78, 30)}
-
-      {/* 가운데 타원과 큰 $ */}
-      <ellipse cx="160" cy="68" rx="40" ry="46" fill={paper} stroke={ink} strokeWidth="1" />
-      <ellipse cx="160" cy="68" rx="35" ry="41" fill="none" stroke={ink} strokeWidth="0.5" />
-      <text x="160" y="88" fontSize="56" fontWeight="700" fill={ink} textAnchor="middle">
-        $
-      </text>
-
-      {/* 아래 띠 글자 */}
-      <rect x="110" y="112" width="100" height="14" rx="7" fill={paper} stroke={ink} strokeWidth="0.6" />
-      <text x="160" y="123" fontSize="10" fontWeight="700" fill={ink} textAnchor="middle" letterSpacing="3">
-        DOLLAR
-      </text>
-
-      {/* 모서리 $ (왼쪽 위는 제목 자리라 비움) */}
-      {corner(296, 24)}
-      {corner(24, 112)}
-      {corner(296, 112)}
-    </svg>
-  );
-}
-
 type Day = { day: number; income: number; expense: number; incomeCount: number; expenseCount: number };
 
 export default function DailyChart({
@@ -198,13 +114,11 @@ export default function DailyChart({
   }
 
   return (
-    // isolate: 지폐 그림(-z-10)을 카드 배경 위, 그래프 내용 아래에 둔다
-    <section className="relative isolate overflow-hidden rounded-2xl bg-white/75 backdrop-blur-sm p-5 shadow-sm">
-      <BillBackdrop />
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold">{monLabel} 전체 내역 추이</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-base font-semibold">{monLabel} 수입·지출 흐름</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
             {loading
               ? "불러오는 중…"
               : peak && peakSeries
