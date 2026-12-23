@@ -125,9 +125,12 @@ export default function Budget() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">💰 클라우드 가계부</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-white">🎄 클라우드 가계부</h1>
+          <p className="mt-1 text-sm text-amber-200">⭐ Merry Christmas! 즐거운 연말 보내세요 🎁</p>
+        </div>
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-slate-500">조회 월</span>
+          <span className="text-green-100">조회 월</span>
           <input
             id="month"
             name="month"
@@ -231,9 +234,9 @@ export default function Budget() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-lg bg-slate-900 py-2.5 font-semibold text-white disabled:opacity-50 sm:col-span-2"
+            className="rounded-lg bg-red-700 py-2.5 font-semibold text-white hover:bg-red-800 disabled:opacity-50 sm:col-span-2"
           >
-            {saving ? "저장 중…" : "추가하기"}
+            {saving ? "저장 중…" : "🎁 추가하기"}
           </button>
         </form>
       </section>
@@ -283,6 +286,8 @@ export default function Budget() {
           </ul>
         )}
       </section>
+
+      <footer className="pb-4 text-center text-sm text-green-100">🎅 올해도 수고 많았어요 ❄️</footer>
     </main>
   );
 }
